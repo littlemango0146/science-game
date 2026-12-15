@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>雙鏡成像與萬花筒</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e1c;color:#edf4ff;font:16px system-ui,"PingFang TC",sans-serif}main{max-width:1290px;margin:auto;padding:0 4vw 24px}header,.row,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:88px}h1,h2{margin:0;font-size:23px;display:flex;align-items:center;gap:12px}h2{font-size:18px}button{font:inherit;font-size:14px;color:#c7d4ee;background:#19253b;border:1px solid #304059;border-radius:10px;padding:9px 14px;cursor:pointer}button:hover{border-color:#64dcff}button.on{color:#7ee6ff;border-color:#42bee5;background:#12344b}article,section{background:#101a2d;border:1px solid #26344d;border-radius:21px;overflow:hidden}article{display:flex;flex-direction:column;background:radial-gradient(ellipse at center,#15253f,transparent 75%),radial-gradient(#25324a .85px,transparent 1px) 0 0/19px 19px,#0d1628}aside{display:grid;gap:18px;grid-template-rows:auto 1fr}.grid{display:grid;grid-template-columns:1.75fr 1fr;gap:18px}section,.bar{padding:21px 24px}.bar{align-items:flex-start}.bar small{display:block;margin-top:6px}small,footer,p{color:#abbcd5;font-size:14px}strong{font-size:32px;color:#65defc;line-height:1}b{color:#ffb663;font-size:24px}input{width:100%;margin:16px 0;accent-color:#58dafa;cursor:pointer;height:22px}.presets{display:flex;gap:6px}.presets button{flex:1;padding:8px 0}.plot{flex:1;position:relative;min-height:430px}canvas{display:block;width:100%;touch-action:none}#diagram{position:absolute;height:100%}footer{justify-content:center;flex-wrap:wrap;gap:18px;padding:15px 4px}i{display:inline-block;width:11px;height:11px;margin-right:6px;background:#ff9940;border-radius:50%}i.ghost{background:#4f312c;border:2px solid #ffb268}em{display:inline-block;width:22px;border-top:2px solid #62e2ff;vertical-align:middle;margin-right:6px}em.d{border-top-style:dashed}summary{cursor:pointer;color:#88defb}p{line-height:1.7;margin:5px 0 0}.note{background:#121f35;padding:17px 24px;border-top:1px solid #283951}.note span{font-weight:600;color:#82e6ff}.art{background:radial-gradient(circle at center,#201849,#10192c 72%);text-align:center}.art canvas{max-width:380px;aspect-ratio:1;margin:7px auto;cursor:grab}.art button{min-width:78px}.art small{display:block}.row button{padding:7px 10px}details{margin:18px 4px}#count{white-space:nowrap}svg{flex:none}
+@media(max-width:940px){main{padding:0 2vw 15px}.grid{grid-template-columns:1.45fr 1fr;gap:10px}section,.bar,.note{padding:16px}footer{gap:10px}h1{font-size:20px}}
+@media(max-width:720px){header{height:66px}main{padding:0 12px 12px}.grid,aside{display:contents}main{display:flex;flex-direction:column;gap:10px}header{order:-2}.controls{order:-1}.plot{min-height:clamp(314px,90vw,460px)}section,.bar,.note{padding:13px 15px}input{margin:8px 0}strong{font-size:26px}footer{font-size:12px;padding:10px 0}h1{font-size:18px;gap:6px}header button{padding:7px 10px}.bar small{font-size:12px}h2{font-size:16px}}
+</style>
+<main><header><h1><svg width="35" height="35" viewBox="-20 -20 40 40"><g fill="none" stroke="#62deff" stroke-width="2.6" stroke-linejoin="round"><path d="M-16 14 L0 -15 16 14"/><path stroke="#929aff" d="M-16 -9 L0 19 16 -9Z"/></g><circle r="4" fill="#ffab49"/></svg>雙鏡成像與萬花筒</h1><button id="reset">↺　重設</button></header>
+<div class="grid"><article><div class="bar"><div><h2>反射光路</h2><small>點選虛像看光路，數字表示反射次數</small></div><div id="count"></div></div>
+<div class="plot"><canvas id="diagram" aria-label="兩面平面鏡的反射光路，方向鍵切換虛像" tabindex="0"></canvas></div>
+<footer><span><i></i>實物</span><span><i class="ghost"></i>虛像</span><span><em></em>實際光線</span><span><em class="d"></em>反向延長線</span></footer>
+<div class="note" aria-live="polite"><span id="order"></span><p id="desc"></p></div></article>
+<aside><section class="controls"><div class="row"><h2>雙鏡夾角 θ</h2><small>可拖動鏡端</small><strong id="angle"></strong></div><input aria-label="雙鏡夾角" id="slider" type="range" min="15" max="180" value="60"><div class="presets" id="buttons"></div></section>
+<section class="art"><div class="row"><h2>萬花筒</h2><button id="spin">自動旋轉</button></div><canvas id="kaleido" aria-label="拖曳旋轉萬花筒圖案"></canvas><small>拖動圖案旋轉彩片，觀察鏡像對稱</small></section></aside></div>
+<details><summary>為甚麼會有多個像？</summary><p>一面鏡形成的虛像，可以成為另一面鏡的成像對象。每反射一次，就相當於把上一個位置沿鏡面翻到另一側。兩條出射光線向後延長的交點，就是眼睛看到的虛像位置。</p><p id="formula"></p><p>本圖假設雙鏡足夠長，點物位於角平分線上。虛像數包含從不同位置可見的所有相異像，重合只算一次。萬花筒用交替翻轉的扇形示意，不能整齊拼合時，對側會有接縫。</p></details></main>
+<script>
+const $=id=>document.getElementById(id),D=$('diagram'),K=$('kaleido'),rad=Math.PI/180,{sin,cos,abs,min,max}=Math;
+let a=60,pick=2,phase=0,run=false,images=[],ends=[],cx,cy,R;
+function canvas(el){let w=el.clientWidth,h=el.clientHeight,d=min(devicePixelRatio,3);el.width=w*d;el.height=h*d;let c=el.getContext('2d');c.scale(d,d);return [c,w,h]}
+function draw(){
+let [c,w,h]=canvas(D);cx=w/2;cy=h*.425;R=min(w*.35,h*.345);let size=min(13,R*sin(a*rad/2)*.55),blue='#62dfff',gold='#ffac58';
+const pt=(t,r=R)=>[cx+r*sin(t*rad),cy+r*cos(t*rad)];
+function line(p,q,color,width=1.6,dash=[],arrow=false){c.beginPath();c.setLineDash(dash);c.moveTo(...p);c.lineTo(...q);c.strokeStyle=color;c.lineWidth=width;c.stroke();c.setLineDash([]);if(arrow){let x=q[0]-p[0],y=q[1]-p[1],l=Math.hypot(x,y);if(l<21)return;c.save();c.translate(p[0]+x*.57,p[1]+y*.57);c.rotate(Math.atan2(y,x));c.fillStyle=color;c.fill(new Path2D('M5 0L-4 -3L-4 3Z'));c.restore()}}
+function dot(p,r,f,s,t=2){c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fillStyle=f;c.fill();if(s){c.strokeStyle=s;c.lineWidth=t;c.stroke()}}
+function label(p,str,color,font=15){c.fillStyle=color;c.font='600 '+font+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(str,...p)}
+images=[];for(let n=1;(n-.5)*a<180;n++)for(let s of [1,-1])if(n*a!==180||s===1)images.push({n:n*s,p:pt(n*s*a)});
+if(!images.some(o=>o.n===pick))pick=images[0].n;
+let N=abs(pick),s=Math.sign(pick),v=pt(pick*a);
+$('count').innerHTML='虛像　<b>'+images.length+'</b> 個';
+$('order').textContent='反射 '+N+' 次　·　'+Array.from({length:N},(_,j)=>(s*( (-1)**(N-j-1) )>0?'右鏡':'左鏡')).join(' → ');
+$('desc').textContent=N===1?'光從實物射向鏡面。沿反射光線向後看，兩條虛線在鏡後相交，形成一個虛像。':'光在兩鏡之間交替反射。把最後射出的光線向後延長，交點就是選中的虛像。';
+let L=min((w/2-24)/sin(a*rad/2),(h-cy-21)/max(.001,cos(a*rad/2)),R*1.55);
+ends=[pt(-a/2,L),pt(a/2,L)];
+dot([cx,cy],R,'transparent','#344769',1);
+c.beginPath();c.moveTo(cx,cy);c.lineTo(...ends[0]);c.lineTo(...ends[1]);c.fillStyle='#56dbff0c';c.fill();
+for(let p of ends){line([cx,cy],p,'#395671',8);line([cx,cy],p,'#c7e5ff',3);dot(p,10,'#173750',blue);dot(p,3,blue)}
+c.beginPath();c.arc(cx,cy,R*.25,(90-a/2)*rad,(90+a/2)*rad);c.strokeStyle=blue;c.lineWidth=2;c.stroke();
+dot([cx,cy],4,'#e1f4ff');
+let low=max(-a*.4,N*a-180+min(4,(180-(N-.5)*a)*.2)),high=a*.49;
+for(let f of [.24,.76]){
+let phi=low+(high-low)*f,eye=pt(phi*s,R*1.43),path=[eye];
+let fold=t=>((t+a/2)%(2*a)<=a?(t+a/2)%(2*a):2*a-(t+a/2)%(2*a))-a/2;
+for(let j=0;j<N;j++){let t=(j+.5)*a,r=R*1.43*sin((N*a-phi)*rad)/(1.43*sin((t-phi)*rad)+sin((N*a-t)*rad));path.push(pt(s*fold(t),r))}
+line(path[1],v,'#75e0fd',1.45,[6,5]);path.push(pt(0));for(let j=path.length-1;j>0;j--)line(path[j],path[j-1],blue,1.8,[],true)
+}
+for(let o of images){let sel=o.n===pick;if(sel)dot(o.p,size+6,'#ffb35822',gold,1.3);dot(o.p,size,sel?'#ffbd73':'#533829',gold);if(size>8)label(o.p,abs(o.n),sel?'#452715':'#ffd6a2',13)}
+dot(pt(0),11,'#ff8a23','#ffe1b7');label(pt(0,R+24),'實物','#ffd39c',14);
+label([cx,cy-21],a+'°',blue,14);
+}
+function art(){
+let [c,w]=canvas(K),r=w*.458;c.translate(w/2,w/2);c.scale(r,r);
+function poly(points,fill,stroke='#ffffff60'){c.beginPath();for(let p of points)c.lineTo(...p);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=.003;c.stroke()}
+function circ(x,y,b,col){c.beginPath();c.arc(x,y,b,0,7);c.fillStyle=col;c.fill()}
+c.shadowBlur=22;c.shadowColor='#565bee88';circ(0,0,1.025,'#49507d');c.shadowBlur=0;circ(0,0,1.015,'#080c25');
+let u=a*rad;
+for(let j=-Math.ceil(180/a);j<=Math.ceil(180/a);j++){
+let lo=max(-Math.PI,(j-.5)*u),hi=min(Math.PI,(j+.5)*u);if(lo>=hi)continue;
+c.save();c.beginPath();c.moveTo(0,0);c.arc(0,0,1,lo-.001,hi+.001);c.clip();c.rotate(j*u);if(j%2)c.scale(1,-1);
+c.rotate(phase);let colors=['#5b43df','#09cee0','#ff608c','#885bff','#ffb347','#18b4cd'];
+for(let k=0;k<8;k++){c.rotate(Math.PI/4);let col=colors[k%6],next=colors[(k+2)%6];
+poly([[0,0],[.68,-.32],[1.16,0],[.72,.34]],'#251e67');
+poly([[.46,0],[.79,-.29],[1.04,-.09],[.86,.19]],col);
+poly([[.46,0],[.79,-.29],[.72,0]],'#ffffff66');
+poly([[.72,0],[1.04,-.09],[.86,.19]],'#10093888');
+poly([[.24,0],[.61,-.19],[.82,0],[.55,.14]],'#111541');
+poly([[.28,0],[.55,-.12],[.72,0],[.55,.07]],next);
+poly([[.28,0],[.55,-.12],[.51,0]],'#ffffff88');
+poly([[0,0],[.3,-.13],[.49,0],[.31,.1]],col);
+poly([[0,0],[.3,-.13],[.28,0]],'#ffffff88');
+poly([[0,0],[.2,-.044],[.3,0],[.16,.06]],'#ffe59c');
+circ(.79,.24,.048,'#ffc675');circ(.79,.24,.026,'#fff2bc');circ(.61,.195,.024,'#96fcff');circ(.91,.03,.024,'white')
+}c.restore()}
+}
+function change(val){a=Math.round(min(180,max(15,val)));$('slider').value=a;$('angle').textContent=a+'°';for(let b of $('buttons').children)b.classList.toggle('on',parseInt(b.textContent)===a);draw();art();$('formula').textContent=360%a===0?'360° ÷ '+a+'° = '+360/a+'，扣除實物本身，共有 '+images.length+' 個虛像。':'目前角度不能整除 360°。從實物開始向兩側逐次作鏡像，合共有 '+images.length+' 個相異虛像。'}
+for(let x of [30,45,60,90,120,180]){let b=document.createElement('button');b.textContent=x+'°';b.onclick=()=>change(x);$('buttons').append(b)}
+$('slider').oninput=e=>change(+e.target.value);
+function pos(e){let b=e.target.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+let drag=false;
+D.onpointerdown=e=>{let [x,y]=pos(e),dist=p=>Math.hypot(x-p[0],y-p[1]);if(ends.some(p=>dist(p)<24)){drag=true;D.setPointerCapture(e.pointerId);return}let o=images.slice().sort((i,j)=>dist(i.p)-dist(j.p))[0];if(dist(o.p)<24){pick=o.n;draw()}};
+D.onpointermove=e=>{let [x,y]=pos(e);D.style.cursor=ends.some(p=>Math.hypot(x-p[0],y-p[1])<24)?'grab':images.some(o=>Math.hypot(x-o.p[0],y-o.p[1])<22)?'pointer':'default';if(drag)change(2*abs(Math.atan2(x-cx,y-cy))/rad)};
+D.onlostpointercapture=()=>drag=false;D.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();pick=images[(images.findIndex(i=>i.n===pick)+(e.key==='ArrowRight'?1:-1)+images.length)%images.length].n;draw()}};
+let timer,last;function spin(on){run=on;clearInterval(timer);$('spin').textContent=on?'暫停旋轉':'自動旋轉';if(on)timer=setInterval(()=>{phase+=.008;art()},32)}
+$('spin').onclick=()=>spin(!run);
+function polar(e){let [x,y]=pos(e);return Math.atan2(y-K.clientHeight/2,x-K.clientWidth/2)}
+K.onpointerdown=e=>{spin(false);K.setPointerCapture(e.pointerId);last=polar(e)};K.onpointermove=e=>{if(K.hasPointerCapture(e.pointerId)){phase+=polar(e)-last;last=polar(e);art()}};
+$('reset').onclick=()=>{spin(false);phase=0;pick=2;change(60)};change(60);new ResizeObserver(()=>{draw();art()}).observe(D.parentNode);window.onresize=()=>change(a);
+</script></html>
