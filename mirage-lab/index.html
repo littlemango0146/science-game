@@ -1,16 +1,16 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>沙漠中的海市蜃樓｜下蜃景</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>海市蜃樓｜從折射到倒像</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#172f3d;font:20px/1.5 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}main{max-width:1560px;margin:auto;padding:2vw 3vw}header,.row,nav,.legend,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(28px,3.2vw,50px);letter-spacing:.02em}h2{font-size:clamp(21px,1.8vw,30px)}button{font:inherit;font-size:clamp(18px,1.5vw,24px);font-weight:650;border:0;background:transparent;color:inherit;padding:9px 17px;cursor:pointer;border-radius:12px;touch-action:manipulation}nav{background:#ebe7dc;border-radius:16px;padding:5px;gap:2px}button[aria-pressed=true],#play{background:#10635c;color:white}button:hover{box-shadow:inset 0 0 0 2px #409b90}.grid{display:grid;grid-template-columns:36fr 64fr;gap:18px;margin:24px 0 16px}article{background:white;border:1px solid #e1dfd6;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.row{padding:12px 20px;min-height:78px}.row button{font-size:18px;border:1px solid #b5c8c6;padding:7px 13px}.frame{position:relative;flex:1;min-height:clamp(350px,33vw,530px)}canvas{position:absolute;display:block;width:100%;height:100%}.legend{justify-content:center;gap:2vw;min-height:65px;font-size:clamp(17px,1.48vw,24px);font-weight:600;padding:8px}.legend i{display:inline-block;vertical-align:middle;width:32px;border-top:4px solid #0065ab;margin-right:8px}.legend .red{border-color:#c23225}.legend .dash{border-top:4px dashed #673496}section{padding:20px 25px;border-radius:20px;background:#e4f1ed;flex-wrap:nowrap;gap:22px}section div{flex:1}strong{font-size:clamp(22px,2.05vw,32px);color:#075952}p{font-size:clamp(19px,1.68vw,27px);margin-top:4px}#play{white-space:nowrap}details{margin:18px 6px;font-size:18px}summary{cursor:pointer;color:#365463}details p{font-size:18px;max-width:70em}#badge{color:#995519;font-weight:700;font-size:18px}
-@media(max-width:1000px){main{padding:16px}.grid{gap:10px;grid-template-columns:34fr 66fr}.row{padding:10px;gap:6px}.row button{padding:6px 9px}.legend{font-size:16px;gap:13px}.legend i{width:22px}.frame{min-height:330px}section{padding:14px}#badge{font-size:16px}}
-@media(max-width:760px){.grid{grid-template-columns:1fr;margin:14px 0}.frame{min-height:clamp(275px,67vw,390px)}article:first-child .frame{min-height:230px}.row{min-height:0;padding:10px 12px}.legend{min-height:0;padding:9px 4px;gap:9px}.legend i{width:17px;margin-right:4px}.row button{font-size:16px}main{padding:12px}header{justify-content:center}section{flex-direction:column;align-items:start;gap:12px}#play{width:100%}h2{font-size:19px}nav button{padding:7px 13px}#badge{font-size:16px}}
-</style></head><body><main><header><h1>沙漠中的海市蜃樓</h1><nav><button id="cold">均溫空氣</button><button id="hot">地面受熱</button></nav></header>
-<div class="grid"><article><div class="row"><h2>眼睛看到的景象</h2><span id="badge"></span></div><div class="frame"><canvas id="scene" aria-label="沙漠中棕櫚樹下方出現倒像和藍色水光"></canvas></div><div class="legend" id="caption"></div></article>
-<article><div class="row"><h2>光路側視圖</h2><div><button id="layers">空氣分層</button> <button id="back">反向延長</button></div></div><div class="frame"><canvas id="ray" aria-label="上層較冷，下層較熱，光線先向下再向上彎入眼睛"></canvas></div><div class="legend"><span><i></i>直接光</span><span><i class="red"></i>彎曲光路</span><span><i class="dash"></i>視線延長</span></div></article></div>
-<section><div aria-live="polite"><strong id="headline"></strong><p id="message"></p></div><button id="play">播放光路</button></section>
-<details><summary>為甚麼會有倒像？</summary><p>炎熱的沙面加熱附近的空氣。近地空氣密度較低，折射率較小。光線往下傳時逐漸偏離法線，接近水平後轉向上方較冷的空氣。來自樹上不同高度的光線，經過這片空氣到達眼睛時，上下次序可以顛倒，形成下蜃景。天空的光也會進入眼睛，令沙地看起來像積了水。</p><p>圖中只追蹤樹冠一點的兩條代表光線。分層色帶表示溫度及折射率的漸變，藍線所在的上方空氣近似均勻。虛線只表示觀看方向。圖中放大了垂直尺度與光線的彎曲程度。</p></details></main>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f5;color:#122f41;font:20px/1.55 system-ui,"PingFang TC",sans-serif}main{width:min(96%,1450px);margin:auto;padding:18px 0}header,nav,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}h1,h2,p{margin:0}h1{font-size:clamp(28px,3vw,44px)}h2{font-size:clamp(23px,2vw,32px)}button{font:inherit;font-size:clamp(18px,1.55vw,24px);font-weight:650;background:#fff;border:1px solid #bdcdd2;padding:9px 16px;border-radius:12px;color:inherit;cursor:pointer}button.active{color:white;background:#075d61;border-color:#075d61}button:hover{outline:2px solid #67b8b3}article,aside{border:1px solid #d6dfe0;background:white;border-radius:18px;overflow:hidden}article{min-width:0}.grid{display:grid;grid-template-columns:minmax(0,1fr) 29%;gap:16px}.controls{padding:14px 18px;justify-content:center;min-height:76px}#graph{display:block;width:100%;height:clamp(390px,35vw,535px)}aside{padding:20px}p{font-size:clamp(19px,1.65vw,26px);margin:12px 0}#math{font-size:clamp(20px,1.7vw,28px);font-weight:650;color:#074f57;background:#e9f5f2;border-radius:12px;padding:14px;margin:16px 0;line-height:1.65}small{font-size:17px;color:#435d6a;display:block;margin-top:12px}#scene{width:100%;height:clamp(155px,14vw,220px);border-radius:12px}input{width:min(40%,360px);accent-color:#096b68;height:32px}#q{padding:13px 18px;border-bottom:1px solid #dce6e6}.legend{padding:9px 14px;text-align:center;font-size:18px;color:#405769}.controls b{font-size:24px}details{margin:16px 4px}summary{cursor:pointer}details p{font-size:18px}strong{color:#b03719}button:disabled{opacity:.45}#scene[hidden]{display:none}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}aside{padding:15px}#scene{float:right;width:34%;margin-left:15px}#math{max-width:62%}#scene[hidden]~#math{max-width:none}header{justify-content:center}#graph{height:385px}}
+@media(max-width:620px){main{padding:8px 0;width:96%}header,nav{gap:5px}button{padding:8px 9px;font-size:17px}#graph{height:330px}#q{font-size:21px;padding:10px}.controls{gap:7px;padding:10px}.legend{font-size:16px}#scene{float:none;width:100%;height:205px;margin:0 0 7px}#math{max-width:none}h2{font-size:22px}input{width:52%}small{font-size:16px}}
+</style>
+<main><header><h1>海市蜃樓</h1><nav><button>① 折射定律</button><button>② 空氣分層</button><button>③ 沙漠倒像</button></nav></header>
+<div class="grid"><article><h2 id="q"></h2><canvas id="graph" aria-label="幾何光學光路圖"></canvas><div class="legend" id="key"></div><div class="controls" id="controls"></div></article>
+<aside><canvas id="scene" hidden aria-label="棕櫚樹與下蜃景"></canvas><h2 id="title"></h2><div id="math"></div><p id="explain"></p><small id="note"></small></aside></div>
+<details><summary>教學模型與比例</summary><p>前兩頁用假想介質放大折射率差，角度按比例繪製。第二頁以分段常數近似空氣分層，光線在界面折射或全反射。實際沙漠中，空氣的折射率連續改變，光線平滑轉向。</p><p>第三頁選用理想化的近地氣層。上方 n = 1.00028，離地 0.30 m 以下的 n² 隨高度線性變化，沙面處 n = 1.00025。樹和眼睛水平相距 520 m，A、B 和眼睛離地分別為 1.60、1.00 和 1.40 m。由 n sin θ 守恆求光路，θ 相對鉛直線量度。圖中垂直方向放大，不能直接量角。虛線顯示視方向，並未測定像距。</p></details></main>
 <script>
-const $=id=>document.getElementById(id),pi=Math.PI;
-let hot=true,layers=true,back=true,start=null,progress=1;
+const $=id=>document.getElementById(id),pi=Math.PI,deg=pi/180;
+let hot=true,mode=1,inc=54,step=3,full=true,back=true,both=true;
 function context(id){let el=$(id),w=el.clientWidth,h=el.clientHeight,d=Math.min(2,devicePixelRatio);el.width=Math.round(w*d);el.height=Math.round(h*d);let c=el.getContext('2d');c.scale(d,d);return [c,w,h]}
 function grad(c,y,h,...colors){let g=c.createLinearGradient(0,y,0,h);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
 function ellipse(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,2*pi);c.fill()}
@@ -40,39 +40,62 @@ c.globalAlpha=1}
 c.save();c.scale(w,h);dune('M0 .76 Q.16 .79 .36 .9 Q.65 .96 1 .74','#ffe6a1','#f7b449');dune('M0 .97 Q.21 .82 .48 .91 T1 .85','#ffc963','#dc782f');c.restore();
 for(let j=0;j<28;j++){let x=(Math.sin(j*74)+1)*w/2,y=h*(.91+.085*Math.cos(j*2));ellipse(c,x,y,2+j%9,.8,'#a755253d')}
 }
-function diagram(){
-let [c,w,h]=context('ray'),small=w<500,fs=Math.max(16,Math.min(24,w*.033)),x0=w*.125,x1=w*.874,y=h*.32,g=h*.845,depth=h*.427;
-function label(str,x,y,col,align='center',size=fs){c.font='bold '+size+'px system-ui';c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y)}
-c.fillStyle=grad(c,0,g,'#bde7f9','#e8f7fb',hot?'#ffd59b':'#e8f7fb');c.fillRect(0,0,w,g);
-if(layers&&hot){let bands=['#c6ebf5','#e1f0e3','#fff0c6','#ffdaa0','#ffb576'];for(let j=0;j<5;j++){let step=(g-y)/5;c.fillStyle=bands[j];c.fillRect(0,y+j*step,w,step+1);c.fillStyle='#fff9';c.fillRect(0,y+j*step,w,1.5)}}
-c.fillStyle=grad(c,g,h,'#f1b458','#fbd892');c.fillRect(0,g,w,h-g);
-label(hot?'上層較冷，折射率較大':'各層溫度相同',w*.5,h*.103,'#135478');
-label(hot?'近地較熱，折射率較小':'折射率相同',w*.5,h*.925,'#793410');
-palm(c,x0,g,g-y,-1*(small?.55:.74));
-let eye=Math.min(34,w*.052);c.save();c.translate(x1+eye,y);c.scale(eye,eye);c.fillStyle='white';c.strokeStyle='#173848';c.lineWidth=.1;let shape=new Path2D('M-1 0 Q0 -1.04 1 0 Q0 1.04 -1 0Z');c.fill(shape);c.stroke(shape);ellipse(c,-.29,0,.42,.44,'#237681');ellipse(c,-.34,0,.24,.26,'#132e3d');ellipse(c,-.45,-.14,.08,.08,'white');c.restore();
-function curve(t){return [x0+(x1-x0)*t,y+4*depth*t*(1-t)]}
-function stroke(points,col,dash=[]){c.strokeStyle=col;c.setLineDash(dash);c.lineWidth=small?3:4;c.beginPath();points.forEach(p=>c.lineTo(...p));c.stroke();c.setLineDash([])}
-function arrow(x,y,angle,col){c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=col;c.fill(new Path2D('M9 0L-7 -6L-7 6Z'));c.restore()}
-let red='#c23225',blue='#0065ab',purple='#673496',t=Math.min(1,progress*1.32);
-stroke([[x0,y],[x0+(x1-x0)*t,y]],blue);if(t>.55)arrow(w*.51,y,0,blue);
-if(hot){
-let pts=[];for(let j=0;j<120*t;j++)pts.push(curve(j/120));pts.push(curve(t));stroke(pts,red);
-for(let f of [.22,.51,.81])if(f<t)arrow(...curve(f),Math.atan2(4*depth*(1-2*f),x1-x0),red);
-if(t<1)ellipse(c,...curve(t),6,6,red);
-if(back&&progress>.76){let len=(g-y)/(4*depth)*Math.min(1,(progress-.76)/.24);stroke([[x1,y],[x1-len*(x1-x0),y+len*4*depth]],purple,[8,6]);if(progress>.97)label('視線',w*.965,h*.765,purple,'right',fs*.94)}
-if(progress>.57)label('光向上彎',w*.48,h*.568,'#982e1b');
-}else{label('光沿直線傳播',w*.5,h*.59,'#135478')}
-ellipse(c,x0,y,5,5,'#fff');ellipse(c,x0,y,3,3,blue);
+
+const red='#bf381d',blue='#0069a7',ink='#163546',purple='#71379d',green='#006b59';
+function draw(){
+let [c,w,h]=context('graph'),tiny=w<580,F=Math.min(24,Math.max(16,w*.025));
+function line(a,b,col,width=3,dash=[],arrow=false){c.beginPath();c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=width;c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);if(arrow){c.save();c.translate((a[0]+b[0])/2,(a[1]+b[1])/2);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));c.fillStyle=col;c.fill(new Path2D('M9 0 L-6 -5 L-6 5Z'));c.restore()}}
+function txt(t,x,y,col=ink,j='center',sz=F){c.font='bold '+sz+'px system-ui';c.fillStyle=col;c.textBaseline='middle';c.textAlign=j;c.fillText(t,x,y)}
+function band(y,end,col){c.fillStyle=col;c.fillRect(0,y,w,end-y)}
+function explain(title,math,p,n){$('title').textContent=title;$('math').innerHTML=math;$('explain').innerHTML=p;$('note').textContent=n}
+function arc(x,y,r,a,b,col){c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();c.arc(x,y,r,a,b);c.stroke()}
+if(mode===0){
+let x=w/2,y=h/2,L=Math.min(w*.445,h*.46),a=inc*deg,k=1.3*Math.sin(a)/1.2,crit=Math.asin(1.2/1.3)/deg,tir=k>1,b=tir?a:Math.asin(k),R=L*.29;
+band(0,y,'#dbf0ff');band(y,h,'#ffedd1');line([0,y],[w,y],ink,2);line([x,0],[x,h],ink,2,[7,6]);txt('法線',x+10,21,ink,'left');txt('n₁ = 1.30',12,24,blue,'left');txt('n₂ = 1.20',12,h-25,'#904211','left');
+line([x-L*Math.sin(a),y-L*Math.cos(a)],[x,y],red,4,[],true);line([x,y],[x+L*Math.sin(b),y+(tir?-1:1)*L*Math.cos(b)],tir?red:blue,4,[],true);
+arc(x,y,R,1.5*pi-a,1.5*pi,red);arc(x,y,R,tir?1.5*pi:pi/2-b,tir?1.5*pi+b:pi/2,tir?red:blue);
+txt('i',x-R*1.5*Math.sin(a/2),y-R*1.5*Math.cos(a/2),red);txt(tir?'i′':'r',x+R*1.5*Math.sin(b/2),y+(tir?-1:1)*R*1.5*Math.cos(b/2),tir?red:blue);
+$('val').textContent=inc+'°';explain(tir?'發生全反射':'折射光偏離法線',tir?'i = '+inc+'° > '+crit.toFixed(1)+'°<br>反射角 i′ = '+inc+'°':'n₁ sin i = n₂ sin r<br>i = '+inc+'°<br>r = '+(b/deg).toFixed(1)+'°',tir?'折射率由大變小，入射角超過臨界角，光全部反射回上層。':'角度從<strong>法線</strong>量起。光進入折射率較小的介質，折射角比入射角大。','臨界角約為 '+crit.toFixed(1)+'°。拖動滑桿試試 67° 和 68°。折射時省略部分反射光。');return}
+if(mode===1){
+let ns=[1.3,1.2,1.1,1],ang=ns.slice(0,3).map(n=>Math.asin(1.05/n)),dx=ang.map(Math.tan),sum=dx.reduce((a,b)=>a+b),d=Math.min((w-(tiny?30:145))/(2*sum),h*.217),y=(h-3*d)*.49,x=(w-2*sum*d)/2+(tiny?0:47),P=[[x,y]],colors=['#d8f0ff','#dfefea','#fff0c8','#ffce9c'];
+for(let j=0;j<4;j++){let yy=y+j*d;band(j?yy:0,j===3?h:yy+d,colors[j]);if(j)line([0,yy],[w,yy],'#81979c',1.3);if(!tiny)txt('n = '+ns[j].toFixed(2),11,j===0?yy+d*.35:yy+d*.5,ink,'left',Math.min(F,18));}
+if(tiny){txt('較冷　n 大',w/2,25,blue);txt('較熱　n 小',w/2,h-26,'#994410')}
+for(let j of [0,1,2,2,1,0]){x+=d*dx[j];P.push([x,P.at(-1)[1]+(P.length<=3?d:-d)])}
+let focus=[1,2,3,4,5][step-1];
+for(let j=1;j<=(full?5:Math.min(5,step+1));j++){let [u,v]=P[j];line([u,v-d*.8],[u,v+d*.8],j===focus?ink:'#6a7e88',1.6,[5,4])}
+for(let j=0;j<=(full?5:step);j++)line(P[j],P[j+1],red,tiny?3:4,[],true);
+let [u,v]=P[focus];ellipse(c,u,v,5,5,red);let r=d*.41;
+if(step<=3){arc(u,v,r,1.5*pi-ang[step-1],1.5*pi,ink);if(step===3)arc(u,v,r,1.5*pi,1.5*pi+ang[2],ink);else arc(u,v,r,pi/2-ang[step],pi/2,blue)}
+txt('入射光',P[0][0]-4,y-22,red,'left');if(full||step===5)txt('出射光',x+4,y-22,red,'right');
+if(!tiny)txt('近地熱空氣',w*.55,h-25,'#913a13');
+$('pos').textContent=full?'全程':step+' / 5';$('prev').disabled=step===1;$('next').textContent=full||step===5?'重新開始':'下一步';
+let idx=[0,1,2,2,1][step-1],out=[1,2,3,1,0][step-1],fmt=j=>(ang[j]/deg).toFixed(1)+'°';
+explain(step===3?'第三個界面發生全反射':step<3?'折射光偏離法線':'折射光靠近法線','n = '+ns[idx].toFixed(2)+' → '+ns[out].toFixed(2)+'<br>入射角 '+fmt(idx)+'<br>'+(step===3?'臨界角 '+(Math.asin(1/1.1)/deg).toFixed(1)+'°':'折射角 '+fmt(out)),step===3?'入射角大於臨界角，光在這個模型中轉回上方。':step<3?'下層較熱，折射率更小。入射角與折射角都從鉛直虛線量起。':'光返回折射率較大的上層，與法線的夾角逐漸減小。','教學用的分層模型放大了折射率差。真實空氣的折射率接近 1，光路平滑彎曲。');return}
+let X=520,E=1.1,H=.3,n=1.00028,K=(n*n-1.00025**2)/H,left=w*.125,right=w*.89,scale=h*(hot&&back?.233:.396),ground=h*(hot&&back?.489:.837),Y=z=>ground-(z+H)*scale,Xp=x=>left+(right-left)*x/X,eye=[right,Y(E)];
+band(0,ground,'#e3f4fd');if(hot)band(Y(0),ground,grad(c,Y(0),ground,'#e3f4fd','#ffcf88'));band(ground,h,'#f7dba5');
+palm(c,left,ground,1.6*scale,tiny?-.38:-.54);
+txt('眼睛',right,Y(E)-27,ink);ellipse(c,...eye,10,10,ink);ellipse(c,eye[0]-3,eye[1]-2,3,3,'white');
+function trace(A,color,id){
+let m0=.000001,m1=Math.sqrt(n*n/1.00025**2-1),dep=m=>n*n*m*m/(1+m*m)/K;
+for(let j=0;j<55;j++){let m=(m0+m1)/2;if((A+E+4*dep(m))/m>X)m0=m;else m1=m}
+let m=(m0+m1)/2,D=dep(m),a=A/m,b=X-E/m;
+let src=[left,Y(A)];line(src,eye,color,2,[],true);ellipse(c,...src,6,6,color);txt(id,left-16,Y(A),color);
+if(hot){let last=src;for(let j=0;j<=80;j++){let t=j/80,p=[Xp(a+(b-a)*t),Y(-4*D*t*(1-t))];line(last,p,color,3.5,[],j===0);last=p}line(last,eye,color,3.5,[],true);
+if(back){let end=[left,Y(E-X*m)];line(eye,end,color,2.5,[8,6]);txt(id+'′',left-18,end[1],color);ellipse(c,...end,4,4,color)}
+}return Math.atan(m)/deg}
+let aa=trace(1.3,red,'A'),bb=both?trace(.7,blue,'B'):0;
+if(!hot||!back)txt(hot?'近地熱空氣':'沙面',w*.5,h*.91,'#784013');
+explain(!hot?'均溫時只有直達光':!back?'光在沙面上方轉向':both?'A 在上，A′ 卻在下':'眼睛沿入射方向回看',!hot?'折射率不變':!back?'下層較熱，n 較小':'向下看的角度<br>A′　'+aa.toFixed(3)+'°'+(both?'<br>B′　'+bb.toFixed(3)+'°':''),!hot?'按「地面受熱」觀察多出來的光路。':!back?'折射率連續改變，光線逐漸向上彎入眼睛，全程沒有碰到沙面。':both?'樹冠 A 的彎曲光從更低的方向進入眼睛。兩點的視方向上下顛倒，形成<strong>倒像</strong>。':'沿虛線回看，樹冠看來在沙面下方。再顯示 B 點，比較兩點的視方向。','垂直尺度已放大。虛線標示視方向，A′、B′ 僅供比較高低。');
 }
-function render(){
-for(let [id,on] of Object.entries({cold:!hot,hot,layers,back}))$(id).setAttribute('aria-pressed',on);
-$('badge').textContent=hot?'下蜃景':'無蜃景';$('caption').textContent=hot?'樹下有倒像，沙面像有水':'只有正立的樹';$('headline').textContent=hot?(back?'為甚麼沙面像有水？':'光為甚麼會向上彎？'):'空氣均溫時，光沿直線傳播';
-$('message').textContent=hot?(back?'天空和樹的光向上彎入眼睛。眼睛沿直線往回看，便在樹下看到倒像和像水一樣的藍天。':'越靠近沙面，空氣越熱，折射率越小。光線逐漸彎向上方較冷的空氣。'):'眼睛只接收到樹的直接光，沙面上看不到倒像。';
-for(let id of ['layers','back']){$(id).disabled=!hot;$(id).style.opacity=hot?1:.45}
-scene();diagram()}
-function stop(){start=null;progress=1;$('play').textContent='播放光路'}
-function tick(now){if(start===null)return;progress=Math.min(1,(now-start)/3600);diagram();if(progress<1)requestAnimationFrame(tick);else stop()}
-$('play').onclick=()=>{if(start!==null){stop();diagram();return}start=performance.now();$('play').textContent='顯示全程';requestAnimationFrame(tick)};
-for(let id of ['hot','cold','layers','back'])$(id).onclick=()=>{stop();if(id==='layers')layers=!layers;else if(id==='back')back=!back;else hot=id==='hot';render()};
-render();new ResizeObserver(render).observe(document.querySelector('.grid'));
-</script></body></html>
+function page(i){
+mode=i;document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j));$('scene').hidden=i!==2;
+$('q').textContent=['折射角從哪裏量起？','光逐層向下傳，為甚麼會折返？','為甚麼樹的下方會出現倒像？'][i];
+$('key').textContent=['黑色虛線為法線，水平線為介面','紅線為光路，鉛直虛線為法線','紅線來自 A，藍線來自 B。虛線表示視線延長。'][i];
+$('controls').innerHTML=['<label for="inc">入射角</label><input id="inc" type="range" min="15" max="84" value="'+inc+'"><b id="val"></b>','<button id="prev">上一步</button><b id="pos"></b><button id="next" class="active"></button><button id="all">完整光路</button>','<button id="heat">地面受熱</button><button id="pair">顯示 B 點</button><button id="ext">反向延長</button>'][i];
+if(!i)$('inc').oninput=e=>{inc=+e.target.value;draw()};
+if(i===1){$('prev').onclick=()=>{full=false;step=Math.max(1,step-1);draw()};$('next').onclick=()=>{step=full?1:step%5+1;full=false;draw()};$('all').onclick=()=>{full=true;step=3;draw()}}
+if(i===2){function sync(){for(let [id,v] of Object.entries({heat:hot,pair:both,ext:back&&hot})){$(id).classList.toggle('active',v);$(id).setAttribute('aria-pressed',v)}$('ext').disabled=!hot;scene();draw()}
+$('heat').onclick=()=>{hot=!hot;sync()};$('pair').onclick=()=>{both=!both;sync()};$('ext').onclick=()=>{back=!back;sync()};sync()}
+draw()}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{if(i===1){full=false;step=1};page(i)});page(1);new ResizeObserver(()=>{draw();if(mode===2)scene()}).observe($('graph'));
+</script></html>
