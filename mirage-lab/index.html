@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>沙漠中的海市蜃樓｜下蜃景</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#172f3d;font:20px/1.5 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}main{max-width:1560px;margin:auto;padding:2vw 3vw}header,.row,nav,.legend,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(28px,3.2vw,50px);letter-spacing:.02em}h2{font-size:clamp(21px,1.8vw,30px)}button{font:inherit;font-size:clamp(18px,1.5vw,24px);font-weight:650;border:0;background:transparent;color:inherit;padding:9px 17px;cursor:pointer;border-radius:12px;touch-action:manipulation}nav{background:#ebe7dc;border-radius:16px;padding:5px;gap:2px}button[aria-pressed=true],#play{background:#10635c;color:white}button:hover{box-shadow:inset 0 0 0 2px #409b90}.grid{display:grid;grid-template-columns:36fr 64fr;gap:18px;margin:24px 0 16px}article{background:white;border:1px solid #e1dfd6;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.row{padding:12px 20px;min-height:78px}.row button{font-size:18px;border:1px solid #b5c8c6;padding:7px 13px}.frame{position:relative;flex:1;min-height:clamp(350px,33vw,530px)}canvas{position:absolute;display:block;width:100%;height:100%}.legend{justify-content:center;gap:2vw;min-height:65px;font-size:clamp(17px,1.48vw,24px);font-weight:600;padding:8px}.legend i{display:inline-block;vertical-align:middle;width:32px;border-top:4px solid #0065ab;margin-right:8px}.legend .red{border-color:#c23225}.legend .dash{border-top:4px dashed #673496}section{padding:20px 25px;border-radius:20px;background:#e4f1ed;flex-wrap:nowrap;gap:22px}section div{flex:1}strong{font-size:clamp(22px,2.05vw,32px);color:#075952}p{font-size:clamp(19px,1.68vw,27px);margin-top:4px}#play{white-space:nowrap}details{margin:18px 6px;font-size:18px}summary{cursor:pointer;color:#365463}details p{font-size:18px;max-width:70em}#badge{color:#995519;font-weight:700;font-size:18px}
+@media(max-width:1000px){main{padding:16px}.grid{gap:10px;grid-template-columns:34fr 66fr}.row{padding:10px;gap:6px}.row button{padding:6px 9px}.legend{font-size:16px;gap:13px}.legend i{width:22px}.frame{min-height:330px}section{padding:14px}#badge{font-size:16px}}
+@media(max-width:760px){.grid{grid-template-columns:1fr;margin:14px 0}.frame{min-height:clamp(275px,67vw,390px)}article:first-child .frame{min-height:230px}.row{min-height:0;padding:10px 12px}.legend{min-height:0;padding:9px 4px;gap:9px}.legend i{width:17px;margin-right:4px}.row button{font-size:16px}main{padding:12px}header{justify-content:center}section{flex-direction:column;align-items:start;gap:12px}#play{width:100%}h2{font-size:19px}nav button{padding:7px 13px}#badge{font-size:16px}}
+</style></head><body><main><header><h1>沙漠中的海市蜃樓</h1><nav><button id="cold">均溫空氣</button><button id="hot">地面受熱</button></nav></header>
+<div class="grid"><article><div class="row"><h2>眼睛看到的景象</h2><span id="badge"></span></div><div class="frame"><canvas id="scene" aria-label="沙漠中棕櫚樹下方出現倒像和藍色水光"></canvas></div><div class="legend" id="caption"></div></article>
+<article><div class="row"><h2>光路側視圖</h2><div><button id="layers">空氣分層</button> <button id="back">反向延長</button></div></div><div class="frame"><canvas id="ray" aria-label="上層較冷，下層較熱，光線先向下再向上彎入眼睛"></canvas></div><div class="legend"><span><i></i>直接光</span><span><i class="red"></i>彎曲光路</span><span><i class="dash"></i>視線延長</span></div></article></div>
+<section><div aria-live="polite"><strong id="headline"></strong><p id="message"></p></div><button id="play">播放光路</button></section>
+<details><summary>為甚麼會有倒像？</summary><p>炎熱的沙面加熱附近的空氣。近地空氣密度較低，折射率較小。光線往下傳時逐漸偏離法線，接近水平後轉向上方較冷的空氣。來自樹上不同高度的光線，經過這片空氣到達眼睛時，上下次序可以顛倒，形成下蜃景。天空的光也會進入眼睛，令沙地看起來像積了水。</p><p>圖中只追蹤樹冠一點的兩條代表光線。分層色帶表示溫度及折射率的漸變，藍線所在的上方空氣近似均勻。虛線只表示觀看方向。圖中放大了垂直尺度與光線的彎曲程度。</p></details></main>
+<script>
+const $=id=>document.getElementById(id),pi=Math.PI;
+let hot=true,layers=true,back=true,start=null,progress=1;
+function context(id){let el=$(id),w=el.clientWidth,h=el.clientHeight,d=Math.min(2,devicePixelRatio);el.width=Math.round(w*d);el.height=Math.round(h*d);let c=el.getContext('2d');c.scale(d,d);return [c,w,h]}
+function grad(c,y,h,...colors){let g=c.createLinearGradient(0,y,0,h);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function ellipse(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,2*pi);c.fill()}
+function palm(c,x,y,h,flip=1){
+c.save();c.translate(x,y);c.scale(h/100*flip,h/100);c.fillStyle='#754021';c.fill(new Path2D('M-5 1 Q6 -46 -2 -100 L2 -100 Q11 -51 5 1Z'));c.fillStyle='#be7b3c';c.fill(new Path2D('M-4 0 Q6 -46 -2 -100 Q9 -54 0 0Z'));
+c.translate(0,-100);
+for(let k=0;k<11;k++){c.save();c.scale(k%2?-1:1,1);c.rotate(-1.29+Math.floor(k/2)*.45+.09*(k%2));let l=31+10*Math.sin(k*4.5)+k*.9;c.scale(l/40,l/40);c.fillStyle=['#13594d','#347747','#185948','#518b45','#284e36'][k%5];c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(23,-21,44,8);for(let j=10;j>=1;j--){let t=j/11,v=37*t*t-29*t;c.lineTo(44*t,v+6*Math.sin(pi*t));c.lineTo(44*t-2,v+1)}c.fill();c.restore()}
+ellipse(c,0,1,4,4,'#65421e');c.restore()}
+function scene(){
+let [c,w,h]=context('scene'),g=h*.64,s=Math.min(h*.35,w*.34);
+c.fillStyle=grad(c,0,g,'#419fcf','#9cdced','#fff0bd');c.fillRect(0,0,w,h);
+let sun=c.createRadialGradient(w*.76,h*.21,0,w*.76,h*.21,h*.25);sun.addColorStop(0,'#fffbc9');sun.addColorStop(1,'#fff2b200');c.fillStyle=sun;c.fillRect(0,0,w,g);ellipse(c,w*.76,h*.21,h*.083,h*.083,'#fff9d3');
+c.save();c.scale(w,h);
+function dune(path,...cols){c.fillStyle=grad(c,.35,1,...cols);c.fill(new Path2D(path+' L1 1 L0 1 Z'))}
+dune('M0 .48 Q.14 .38 .24 .46 T.57 .48 Q.82 .34 1 .42','#ffe2a5','#dc8850');
+dune('M0 .41 C.19 .42 .27 .64 .66 .54 S.89 .46 1 .45','#ffcf76','#db7131');
+dune('M0 .57 Q.15 .49 .36 .57 Q.58 .64 .8 .48 L1 .4','#f5ad51','#ba592b');
+dune('M0 .54 Q.29 .62 .52 .59 Q.93 .48 1 .57','#ffcd75','#eb9a45');
+dune('M0 .62 Q.45 .66 1 .6','#ffe0a0','#f5b052');c.restore();
+function grove(b){ellipse(b,w*.43,g,w*.25,h*.011,'#ac642d');palm(b,w*.58,g,s*.63,-1);palm(b,w*.29,g,s*.73);palm(b,w*.446,g,s,-1)}
+grove(c);
+if(hot){
+let off=document.createElement('canvas');off.width=w*2;off.height=h*2;let b=off.getContext('2d');b.scale(2,2);b.fillStyle=grad(b,0,g,'#3e9aca','#76cbe8','#d5f2e7');b.fillRect(0,0,w,h);grove(b);
+let depth=s*.58;
+for(let j=0;j<depth;j++){let t=j/depth,q=w*(.46-.29*t*t+.035*Math.sin(j*3.45)),x=w*.48-q;c.globalAlpha=Math.min(.94,4*(1-t))*(.9+.1*Math.cos(j*4));c.drawImage(off,2*x,2*(g-j*2.55),4*q,4,x+Math.sin(j*3.1)*t*6,g+j+1,2*q,1.5)}
+c.globalAlpha=1}
+c.save();c.scale(w,h);dune('M0 .76 Q.16 .79 .36 .9 Q.65 .96 1 .74','#ffe6a1','#f7b449');dune('M0 .97 Q.21 .82 .48 .91 T1 .85','#ffc963','#dc782f');c.restore();
+for(let j=0;j<28;j++){let x=(Math.sin(j*74)+1)*w/2,y=h*(.91+.085*Math.cos(j*2));ellipse(c,x,y,2+j%9,.8,'#a755253d')}
+}
+function diagram(){
+let [c,w,h]=context('ray'),small=w<500,fs=Math.max(16,Math.min(24,w*.033)),x0=w*.125,x1=w*.874,y=h*.32,g=h*.845,depth=h*.427;
+function label(str,x,y,col,align='center',size=fs){c.font='bold '+size+'px system-ui';c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y)}
+c.fillStyle=grad(c,0,g,'#bde7f9','#e8f7fb',hot?'#ffd59b':'#e8f7fb');c.fillRect(0,0,w,g);
+if(layers&&hot){let bands=['#c6ebf5','#e1f0e3','#fff0c6','#ffdaa0','#ffb576'];for(let j=0;j<5;j++){let step=(g-y)/5;c.fillStyle=bands[j];c.fillRect(0,y+j*step,w,step+1);c.fillStyle='#fff9';c.fillRect(0,y+j*step,w,1.5)}}
+c.fillStyle=grad(c,g,h,'#f1b458','#fbd892');c.fillRect(0,g,w,h-g);
+label(hot?'上層較冷，折射率較大':'各層溫度相同',w*.5,h*.103,'#135478');
+label(hot?'近地較熱，折射率較小':'折射率相同',w*.5,h*.925,'#793410');
+palm(c,x0,g,g-y,-1*(small?.55:.74));
+let eye=Math.min(34,w*.052);c.save();c.translate(x1+eye,y);c.scale(eye,eye);c.fillStyle='white';c.strokeStyle='#173848';c.lineWidth=.1;let shape=new Path2D('M-1 0 Q0 -1.04 1 0 Q0 1.04 -1 0Z');c.fill(shape);c.stroke(shape);ellipse(c,-.29,0,.42,.44,'#237681');ellipse(c,-.34,0,.24,.26,'#132e3d');ellipse(c,-.45,-.14,.08,.08,'white');c.restore();
+function curve(t){return [x0+(x1-x0)*t,y+4*depth*t*(1-t)]}
+function stroke(points,col,dash=[]){c.strokeStyle=col;c.setLineDash(dash);c.lineWidth=small?3:4;c.beginPath();points.forEach(p=>c.lineTo(...p));c.stroke();c.setLineDash([])}
+function arrow(x,y,angle,col){c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=col;c.fill(new Path2D('M9 0L-7 -6L-7 6Z'));c.restore()}
+let red='#c23225',blue='#0065ab',purple='#673496',t=Math.min(1,progress*1.32);
+stroke([[x0,y],[x0+(x1-x0)*t,y]],blue);if(t>.55)arrow(w*.51,y,0,blue);
+if(hot){
+let pts=[];for(let j=0;j<120*t;j++)pts.push(curve(j/120));pts.push(curve(t));stroke(pts,red);
+for(let f of [.22,.51,.81])if(f<t)arrow(...curve(f),Math.atan2(4*depth*(1-2*f),x1-x0),red);
+if(t<1)ellipse(c,...curve(t),6,6,red);
+if(back&&progress>.76){let len=(g-y)/(4*depth)*Math.min(1,(progress-.76)/.24);stroke([[x1,y],[x1-len*(x1-x0),y+len*4*depth]],purple,[8,6]);if(progress>.97)label('視線',w*.965,h*.765,purple,'right',fs*.94)}
+if(progress>.57)label('光向上彎',w*.48,h*.568,'#982e1b');
+}else{label('光沿直線傳播',w*.5,h*.59,'#135478')}
+ellipse(c,x0,y,5,5,'#fff');ellipse(c,x0,y,3,3,blue);
+}
+function render(){
+for(let [id,on] of Object.entries({cold:!hot,hot,layers,back}))$(id).setAttribute('aria-pressed',on);
+$('badge').textContent=hot?'下蜃景':'無蜃景';$('caption').textContent=hot?'樹下有倒像，沙面像有水':'只有正立的樹';$('headline').textContent=hot?(back?'為甚麼沙面像有水？':'光為甚麼會向上彎？'):'空氣均溫時，光沿直線傳播';
+$('message').textContent=hot?(back?'天空和樹的光向上彎入眼睛。眼睛沿直線往回看，便在樹下看到倒像和像水一樣的藍天。':'越靠近沙面，空氣越熱，折射率越小。光線逐漸彎向上方較冷的空氣。'):'眼睛只接收到樹的直接光，沙面上看不到倒像。';
+for(let id of ['layers','back']){$(id).disabled=!hot;$(id).style.opacity=hot?1:.45}
+scene();diagram()}
+function stop(){start=null;progress=1;$('play').textContent='播放光路'}
+function tick(now){if(start===null)return;progress=Math.min(1,(now-start)/3600);diagram();if(progress<1)requestAnimationFrame(tick);else stop()}
+$('play').onclick=()=>{if(start!==null){stop();diagram();return}start=performance.now();$('play').textContent='顯示全程';requestAnimationFrame(tick)};
+for(let id of ['hot','cold','layers','back'])$(id).onclick=()=>{stop();if(id==='layers')layers=!layers;else if(id==='back')back=!back;else hot=id==='hot';render()};
+render();new ResizeObserver(render).observe(document.querySelector('.grid'));
+</script></body></html>
