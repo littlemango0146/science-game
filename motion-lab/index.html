@@ -58,24 +58,24 @@ function frame(near){
  seg(c,[x,b],[x+W,b],'#fff',1.6);seg(c,[a,y],[a,y+H],'#fff',1.6);
  for(let sign of [-1,1]){seg(c,[x+W-12,b+sign*5],[x+W-2,b],'white');seg(c,[a+sign*5,y+12],[a,y+2],'white')}
  text(c,'x',x+W-16,clamp(b-15,y+15,y+H-15),'white','center',21);text(c,'y',clamp(a+16,x+15,x+W-15),y+18,'white','center',21);
- if(near){let [u,z]=xy(near.raw);seg(c,[u,b],[u,z],'#fff',2,[6,5]);seg(c,[a,z],[u,z],'#fff',2,[6,5])}
+ if(near&&Math.abs(near.raw.t-v.currentTime)<tolerance()){let [u,z]=xy(near.raw);seg(c,[u,b],[u,z],'#fff',2,[6,5]);seg(c,[a,z],[u,z],'#fff',2,[6,5])}
  c.shadowBlur=0}
  c.beginPath();points.forEach(p=>c.lineTo(...xy(p)));c.lineWidth=3;c.strokeStyle='#ffdf53';c.stroke();
  for(let p of points)dot(c,xy(p),points.length>90?2.5:4.6,'#ffde47','#453b1c');
- if(near){let p=xy(near.raw);dot(c,p,12,'#ffffff22','white');dot(c,p,5,'#fff','#115954')}
+ if(near&&Math.abs(near.raw.t-v.currentTime)<tolerance()){let p=xy(near.raw);dot(c,p,12,'#ffffff22','white');dot(c,p,5,'#fff','#115954')}
  if(ruler.length){if(ruler.length===2)seg(c,xy(ruler[0]),xy(ruler[1]),'#00ffff',4);ruler.forEach(p=>dot(c,xy(p),6,'#00ffff','#123'))}
  c.restore()
 }
 function chart(axis,near,now){
- let el=$('g'+axis),[c,w,h]=ctx(el);if(w<20||h<20)return;
+ let el=$('g'+axis.toLowerCase()),[c,w,h]=ctx(el);if(w<20||h<20)return;
  let xy=kind===3,k=xy?'y':['','v','a'][kind]+axis.toLowerCase(),u=unit()+['','/s','/s²',''][kind],col=axis==='X'?'#0065bb':'#bc4509',vals=data.filter(d=>Number.isFinite(d[k])),xx=d=>xy?d.x:d.t;
  $('lab'+axis).textContent=xy?'軌跡 y–x ('+u+')':(axis==='X'?'水平 ':'鉛直 ')+['','v','a'][kind]+(kind?(axis==='X'?'ₓ':'ᵧ'):axis.toLowerCase())+' ('+u+')';
  $('val'+axis).textContent=xy?'':fmt(near?.[k],mpp?2:1);
  if(!vals.length){text(c,['點選影片中的物體中心','至少需要兩個標點','至少需要三個標點','請先標記物體'][kind],w/2,h/2,'#557080','center',18);el.map=null;return}
  let xmin=0,xmax=xy?0:data.at(-1).t,ymin=0,ymax=0;
  for(let d of vals){xmin=Math.min(xmin,xx(d));xmax=Math.max(xmax,xx(d));ymin=Math.min(ymin,d[k]);ymax=Math.max(ymax,d[k])}
- if(xmax===xmin)xmax+=1;if(ymax===ymin)ymax+=1;
- let size=w>460?18:15,L=64,R=w-23,T=18,B=h-43;
+ if(xmax-xmin<1e-9)xmax=xmin+1;if(ymax-ymin<1e-9)ymax=ymin+1;
+ let size=document.body.classList.contains('project')?20:w>460?18:15,L=64,R=w-23,T=18,B=h-43;
  if(xy){let s=Math.min((R-L)/(xmax-xmin),(B-T)/(ymax-ymin)),ex=((R-L)/s-(xmax-xmin))/2,ey=((B-T)/s-(ymax-ymin))/2;xmin-=ex;xmax+=ex;ymin-=ey;ymax+=ey}
  let X=a=>L+(R-L)*(a-xmin)/(xmax-xmin),Y=a=>B-(B-T)*(a-ymin)/(ymax-ymin),pos=d=>[X(xx(d)),Y(d[k])];
  let label=(n,r)=>Math.abs(n)<1e-10?'0':Math.abs(n)>=1e4||Math.abs(n)<.001?n.toExponential(0):String(+n.toFixed(r<.1?3:r<10?2:r<100?1:0));
@@ -94,7 +94,7 @@ function chart(axis,near,now){
 function paint(){
  let sec=v.currentTime||0,now=(sec-(points[0]?.t||0))/factor,near=null;
  for(let d of data)if(!near||Math.abs(d.t-now)<Math.abs(near.t-now))near=d;
- if(near&&Math.abs(near.t-now)>tolerance()/factor)near=null;
+ if(near&&v.paused&&Math.abs(near.t-now)>tolerance()/factor)near=null;
  $('time').value=span?sec/span*1000:0;$('clock').textContent=fmt(sec/factor,3)+' s';
  frame(near);chart('X',near,now);if(kind!==3)chart('Y',near,now);
  $('sub').textContent=kind===3?'兩軸等比例 · 點選軌跡回看影片':(points.length?'首點為 t = 0 · '+(near?'t = '+fmt(near.t,3)+' s':'點圖回看標點'):'先標記物體中心')+['',' · 端點用單邊差分',' · 內點用三點差分，雜訊會放大',''][kind]
@@ -116,12 +116,12 @@ function init(){
  else msg('先核對幀率，再標定長度。也可直接點物體，以像素分析。');compute()
 }
 v.onloadeddata=()=>{if(!Number.isFinite(v.duration)){v.currentTime=1e7;return}init()};
-v.ondurationchange=()=>{if(!ready&&v.readyState>=2&&Number.isFinite(v.duration)){if(v.currentTime>v.duration)v.currentTime=0;init()}};
+v.ondurationchange=()=>{if(!ready&&v.readyState>=2&&Number.isFinite(v.duration)){let reset=v.currentTime>0;init();if(reset&&!isDemo)seek(0)}};
 v.onseeked=()=>{if(!ready){init();if(ready&&!isDemo)seek(0)}paint()};
 v.onerror=()=>{$('notice').textContent='無法播放，請改用 H.264 MP4 影片';msg('請重新匯入瀏覽器支援的影片格式。')};
 v.onended=()=>{pause();paint()};
 function tick(){paint();if(!v.paused)preview=requestAnimationFrame(tick)}
-$('play').onclick=async()=>{if(!ready)return;if(busy)halt();if(!v.paused){pause();return}if(v.currentTime>=last()-.001||isDemo&&v.currentTime>=1.2)seek(0);try{await v.play();$('play').textContent='Ⅱ';tick()}catch{msg('未能播放，請再按一次播放。')}};
+$('play').onclick=async()=>{if(!ready)return;if(busy)halt();if(!v.paused){pause();paint();return}if(v.currentTime>=last()-.001||isDemo&&v.currentTime>=1.2)seek(0);try{await v.play();$('play').textContent='Ⅱ';tick()}catch{msg('未能播放，請再按一次播放。')}};
 $('time').oninput=e=>{halt();seek(+e.target.value/1000*span)};
 $('prev').onclick=()=>{halt();advance(-1)};$('next').onclick=()=>{halt();advance(1)};
 $('modes').onclick=e=>{if(e.target.dataset.m)choose(e.target.dataset.m)};
