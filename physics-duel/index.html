@@ -1,0 +1,841 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10132a"><title>物理對決｜雙人答題競技場</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--bg:#0e1024;--line:#313552;--yellow:#ffe464;--muted:#c5caea;--gap:clamp(12px,2vw,38px)}
+body{margin:0;background:var(--bg);color:white;font:600 clamp(16px,1.36vw,25px)/1.36 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,select{touch-action:manipulation;cursor:pointer;border:1px solid #434968;background:#242842;border-radius:12px;color:white;font:inherit;font-weight:750;padding:8px 15px;min-height:44px}
+button:active:not(:disabled){transform:scale(.97)}button:focus-visible,select:focus-visible{outline:3px solid #ffe15d;outline-offset:2px}
+@media(hover:hover){button:hover:not(:disabled){filter:brightness(1.2)}}
+[hidden]{display:none!important}
+main{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:600px;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,h1,nav,#centerTitle,.row,.ctrl,#actions,.label{display:flex;align-items:center}
+header{justify-content:space-between;padding:7px var(--gap);background:#101225;border-bottom:1px solid #49466d;position:relative}
+h1{margin:0;font-size:clamp(25px,2.3vw,43px);font-weight:1000;letter-spacing:.015em;transform:skew(-7deg)}
+h1 span{color:var(--yellow)}h1 svg{width:1.42em;height:1.42em;margin-right:9px}
+nav{gap:9px}nav button{display:grid;place-items:center;padding:7px;min-width:45px}#help,#pause{padding:7px 16px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#centerTitle{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--muted);font-weight:800;letter-spacing:.08em;gap:1.4em}
+#centerTitle strong{color:var(--yellow);font:900 1.35em system-ui;font-variant-numeric:tabular-nums}
+#arena{position:relative;isolation:isolate;flex:1;min-height:200px;overflow:hidden;container-type:size;background:#30205e}
+.land,#landscape,#fx,#fighters,#bars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.moon{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(20vw,55cqh);aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffe7bb,#ffa888);box-shadow:0 0 44px 6px #ffa19599;opacity:.9;mask-image:linear-gradient(black 57%,transparent 97%)}
+.versus{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%) skew(-12deg) rotate(-6deg);font:italic 1000 min(7.5vw,20cqh)/1 Impact,"Arial Black",sans-serif;letter-spacing:-.07em;color:#fff177;-webkit-text-stroke:2px #682044;filter:drop-shadow(0 .05em 0 #ae3b3d) drop-shadow(0 .06em 0 #321540)}
+.p0{--theme:#ff5e61;--soft:#ffa8a3;--wash:#471f38;--dark:#22172b;--x:24%;--sign:1}
+.p1{--theme:#45bcff;--soft:#8bddff;--wash:#163968;--dark:#101f3d;--x:76%;--sign:-1}
+.actor{position:absolute;left:var(--x);bottom:12%;height:65%;width:32%;transform:translateX(-50%);transform-origin:center bottom}
+.actor:before{content:"";position:absolute;width:min(25vw,64cqh);height:13%;background:#15122eb3;bottom:-3%;border-radius:50%;left:50%;transform:translateX(-50%);box-shadow:0 0 21px -3px var(--color), inset 0 0 14px var(--color);border:2px solid var(--color)}
+.actor svg{height:100%;width:100%;overflow:visible;filter:drop-shadow(0 4px 2px #100c3566);transform:scaleX(var(--sign))}
+.sprite{height:100%;transform-origin:bottom;animation:idle 1.9s ease-in-out infinite}.p1 .sprite{animation-delay:-.8s}
+.tail,.scarf{transform-box:fill-box;transform-origin:90% 78%;animation:wag 1.9s ease-in-out infinite alternate}
+@keyframes idle{50%{transform:translateY(-2.2%) rotate(-1.7deg)}}
+@keyframes wag{to{transform:rotate(8deg)}}
+.cast .sprite{animation:cast .54s ease-out}.hit .sprite{animation:hit .48s ease-out}.ko .sprite{animation:none;opacity:.62;transform:translateY(14%) rotate(calc(-41deg * var(--sign)))}
+@keyframes cast{24%{transform:translateX(calc(-5% * var(--sign))) rotate(calc(-13deg * var(--sign)))}57%{transform:translateX(calc(19% * var(--sign))) rotate(calc(14deg * var(--sign)));filter:brightness(1.4)}}
+@keyframes hit{18%{transform:translateX(calc(-12% * var(--sign))) rotate(calc(-16deg * var(--sign)));filter:brightness(3)}52%{filter:brightness(1)}70%{filter:brightness(2)}}
+#bars{display:flex;justify-content:space-between;padding:clamp(7px,2.6cqh,25px) 3vw 0;background:linear-gradient(#0c0e26ae,transparent 32%)}
+.hud{display:flex;align-items:center;gap:10px;width:45%;height:fit-content}.hud.p1,.hud.p1 .row{flex-direction:row-reverse}.hud .row{justify-content:space-between;gap:6px}
+.avatar{width:min(6vw,18cqh);aspect-ratio:1;border:3px solid var(--theme);border-radius:50%;background:var(--wash);overflow:hidden}.avatar svg{width:100%;height:100%;transform:scaleX(var(--sign))}
+.meter{flex:1;font-size:clamp(17px,min(2.2vw,7cqh),39px);font-weight:950;text-shadow:0 2px 4px #060817}
+.meter small{color:white;font-size:.74em;font-variant-numeric:tabular-nums}.meter b{font-style:italic;color:var(--soft);font-size:.85em}
+.track{height:clamp(15px,5.2cqh,31px);background:#241933;border-radius:7px;box-shadow:0 0 0 3px #0d0d28,0 0 0 4px #ffffff69;overflow:hidden;margin-top:5px;transform:skew(calc(-14deg * var(--sign)));position:relative}
+.fill{height:100%;background:linear-gradient(#ffffff77,transparent 32%,#0002 96%),var(--theme);transition:width .38s}
+.p1 .fill{margin-left:auto}.track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),#12102f99 calc(20% - 2px) 20%)}
+#announce{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(44px,8vw,118px);color:white;font-weight:1000;text-shadow:0 4px 0 #48246c,0 0 25px #311762;pointer-events:none}
+.playing .versus{font-size:min(5vw,15cqh);top:48%;opacity:.76}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#444466}
+.team{background:linear-gradient(135deg,var(--dark),#14162c);padding:clamp(10px,1.8vh,26px) var(--gap);border-top:4px solid var(--theme);min-width:0}
+.team.p1{background:linear-gradient(-135deg,var(--dark),#14162c)}
+.label{gap:12px;font-size:clamp(18px,1.6vw,32px);font-weight:850}
+.tag{background:var(--theme);color:#111128;border-radius:7px;font-size:.85em;padding:3px 10px;font-weight:950;white-space:nowrap}
+.label small{margin-left:auto;color:var(--soft);font-size:.88em}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(7px,1vw,24px);margin-top:clamp(9px,1.5vh,20px)}
+.pick{position:relative;border:2px solid #464863;padding:0 0 6px;background:linear-gradient(160deg,var(--tint),#22243e 75%);border-radius:15px;font-size:clamp(17px,1.6vw,36px);font-weight:850}
+.pick svg{width:100%;display:block;height:clamp(56px,min(9vw,11.6vh),180px);margin:3px 0}
+.pick[aria-pressed=true]{border-color:var(--theme);box-shadow:0 0 0 1px var(--theme),0 0 18px -5px var(--theme);background:linear-gradient(155deg,var(--tint),var(--wash))}
+.pick[aria-pressed=true]:after{content:'✓';color:#0f132a;background:var(--theme);position:absolute;right:4px;top:4px;border-radius:50%;font-size:.86em;line-height:1.45;width:1.45em}
+.controls{padding:clamp(12px,2vh,27px) var(--gap);display:grid;grid-template-columns:1.12fr 1.5fr .84fr .84fr 1.18fr;align-items:end;gap:clamp(10px,1.6vw,30px);border-top:1px solid var(--line)}
+label{display:block;color:var(--muted);font-size:clamp(15px,1.25vw,27px);min-width:0}
+.picker{position:relative;margin-top:5px}.picker:after{content:'';width:8px;height:8px;position:absolute;right:17px;top:39%;transform:rotate(45deg);border-right:2px solid white;border-bottom:2px solid white;pointer-events:none}
+select{appearance:none;-webkit-appearance:none;width:100%;padding:9px 33px 9px 14px;font-size:clamp(17px,1.51vw,32px);min-height:clamp(48px,6vh,80px)}
+.gold{color:#301b0a;background:linear-gradient(#ffeb80,#ffbc36);border:1px solid #ffe499;box-shadow:0 4px #b96925,inset 0 2px 1px #fff5af;font-weight:950}
+#fight{font-size:clamp(23px,2.15vw,44px);min-height:clamp(58px,8.1vh,105px);margin-bottom:4px;letter-spacing:.08em}
+#battle .team{display:flex;flex-direction:column;padding:clamp(9px,1.5vh,18px) clamp(11px,1.55vw,30px)}
+#battle .label{font-size:clamp(16px,1.36vw,30px)}#battle .label small{font-size:1em}
+.q{font-weight:820;font-size:clamp(21px,min(2.18vw,3.75vh),48px);line-height:1.35;min-height:2.7em;display:flex;align-items:center;margin:8px 0;overflow-wrap:anywhere;flex:1}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vh,18px);grid-auto-rows:1fr}
+.answers button{font-size:clamp(18px,min(1.89vw,3.25vh),41px);padding:7px 10px;display:flex;align-items:center;gap:9px;min-height:clamp(62px,8.3vh,132px);text-align:left;line-height:1.22;background:#252942;border:2px solid #46496b;overflow-wrap:anywhere}
+.answers button.long{font-size:clamp(16px,min(1.55vw,2.65vh),33px)}
+.answers b{display:grid;place-items:center;font-size:.82em;flex-shrink:0;width:1.65em;height:1.65em;border-radius:7px;background:#12162e;color:var(--soft)}
+.answers button:disabled{opacity:1;color:#dce1fa;cursor:default}
+.answers button.yes{background:#0b4f45;border-color:#54edac;color:#fff}.answers button.no{background:#672134;border-color:#ff7279;color:#fff}
+
+
+dialog{background:#171a34;border:1px solid #5a6086;color:white;width:min(610px,94vw);max-height:90vh;max-height:90dvh;overflow:auto;border-radius:24px;padding:clamp(17px,3vw,32px);font-size:clamp(17px,1.55vw,24px)}
+dialog::backdrop{background:#060817bf;backdrop-filter:blur(6px)}
+h2{margin:0 0 .6em;color:var(--yellow);text-align:center}
+dialog p{line-height:1.55;margin:.75em 0}#actions{gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0 5px}#actions button{flex-grow:1}
+.result{display:flex;align-items:center;gap:12px;margin:8px 0;padding:9px;background:var(--wash);border-radius:14px}.result svg{width:61px}.result span{margin-left:auto;color:var(--soft)}
+.item{padding:1em 0;border-bottom:1px solid var(--line)}.item p{color:#7af2bc;margin:.5em 0}.item small{color:var(--muted);font-size:.95em}
+@media(max-height:740px) and (orientation:landscape){
+header{padding-block:4px}.controls{padding-block:10px 14px}.team{padding-block:10px}.q{margin:4px 0;font-size:clamp(20px,2.06vw,27px)}.answers button{min-height:57px;padding:5px 8px}.pick svg{height:10vh}}
+@media(orientation:portrait){
+main{min-height:760px}.actor{width:40%;height:min(70%,44vw);bottom:13%}.moon{width:25vw;top:53%}.versus{font-size:9vw}.avatar{width:7vw}.hud{gap:6px;width:46%}.meter{font-size:2.7vw}.p0{--x:23%}.p1{--x:77%}
+.controls{grid-template-columns:1.15fr 1.45fr .87fr .87fr}#fight{grid-column:1/-1;min-height:58px}
+.choices{grid-template-columns:repeat(2,1fr)}.pick svg{height:clamp(58px,9vh,132px)}.label{gap:6px}.q{font-size:clamp(20px,2.8vw,33px)}
+.answers{grid-template-columns:1fr}.answers button{font-size:clamp(18px,2.7vw,30px);min-height:6vh}.answers button.long{font-size:clamp(16px,2.35vw,27px)}.label small{font-size:15px}}
+@media(max-width:700px){
+header{padding:5px 8px}#centerTitle{display:none}.playing #centerTitle{display:flex;position:static;transform:none;gap:6px;font-size:14px}.playing h1{display:none}h1{font-size:20px}h1 svg{margin-right:5px}nav{gap:5px}#help,#pause{padding:5px 9px}
+#arena{min-height:165px}.team{padding:9px 7px}.label,#battle .label{font-size:15px;gap:4px;flex-wrap:wrap}.label small{display:none}#battle .label small{display:block;width:100%;font-size:14px}.tag{padding:3px 5px}
+.meter{font-size:14px}.avatar{display:none}.track{height:10px}.pick{font-size:15px}.pick svg{height:55px}.controls{grid-template-columns:1fr 1fr;padding:8px 10px 15px}.controls #fight{grid-column:1/-1;font-size:19px;min-height:46px}select{font-size:15px;padding-left:7px}
+#battle .team{padding:8px 6px}.q{font-size:17px}.answers button,.answers button.long{gap:5px;font-size:15px;padding:6px 4px}.answers b{width:1.4em}
+main{height:auto;min-height:100dvh}#arena{flex-basis:28vh}.versus{font-size:10vw}
+}
+@media(prefers-reduced-motion:reduce){.sprite,.tail,.scarf{animation:none!important}.fill{transition:none}}
+/* Independent lanes keep the other player's targets stationary on question change. */
+.frozen *{animation-play-state:paused!important}
+.playing #centerTitle{font:850 clamp(21px,2vw,36px) system-ui;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#ffe279}
+.streak,.time{font-size:.98em;font-variant-numeric:tabular-nums;color:#ffe379;white-space:nowrap}
+.streak:empty,.time:empty{display:none}.time.low{color:#ff9898}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:clamp(16px,1.36vw,32px);color:#c5caea;margin-top:8px}
+.foot span:last-child{text-align:right}.foot .success{color:#80f3bc}.foot .wrong{color:#ffcb8f}
+#battle .label{gap:clamp(6px,1vw,14px);white-space:nowrap}
+#battle .label small{font-weight:750}
+#battle .team{padding-bottom:8px}
+.answers{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:701px){
+ .q{height:3.85em;min-height:3.85em;line-height:1.27;flex:none;margin:4px 0}
+ .answers{grid-auto-rows:clamp(68px,9.2vh,146px)}
+ .answers button{min-height:0;padding:4px 8px}
+ .foot{height:2.6em;font-size:clamp(16px,1.27vw,30px);line-height:1.24}
+ .foot span:first-child{max-width:34%}
+ .foot span:last-child{flex:1}
+}
+@media(min-width:701px) and (orientation:portrait){
+ .answers{grid-template-columns:1fr;grid-auto-rows:clamp(62px,6.7vh,124px)}
+ .q{height:4em;min-height:4em;font-size:clamp(19px,2.55vw,37px)}
+ .controls{gap:10px}.picker select{padding-left:8px;font-size:clamp(16px,2vw,23px)}
+ .foot{font-size:clamp(15px,1.96vw,27px)}
+}
+@media(min-width:701px) and (max-width:940px) and (orientation:landscape){
+ .controls{gap:8px}.picker select{padding-left:8px;font-size:16px}
+ #fight{font-size:20px;padding-inline:5px}.q{font-size:18px}.answers button.long{font-size:15px}
+}
+@media(max-width:700px){
+ .foot{font-size:14px;justify-content:center}.foot span:first-child{display:none}
+ #battle .label small{width:auto}.streak{font-size:13px}.time{font-size:14px}
+}
+#teams .label{gap:clamp(7px,.92vw,17px);white-space:nowrap}
+.groups{display:flex;gap:4px;background:#0b0d2085;border-radius:13px;padding:3px}
+.groups button{color:#c6c9e3;border:1px solid transparent;padding:5px clamp(10px,1.14vw,24px);font-size:clamp(16px,1.33vw,30px);background:none;border-radius:10px;min-height:44px}
+.groups button[aria-pressed=true]{color:#fff;background:var(--wash);box-shadow:inset 0 0 0 1px var(--theme);border-color:var(--theme)}
+#teams .choices{margin-top:clamp(8px,1.1vh,16px)}
+#teams .team{padding-top:clamp(7px,1.25vh,20px)}
+#teams .pick svg{pointer-events:none}
+.frill,.ribbon,.bob{transform-box:fill-box;transform-origin:50% 85%}
+.actor .frill{animation:frill 1.45s infinite ease-in-out alternate}
+.actor .ribbon{transform-origin:50% 10%;animation:ribbon 1.7s infinite ease-in-out alternate}
+.actor .bob{animation:nod 2.8s infinite ease-in-out alternate}
+@keyframes frill{to{transform:rotate(5deg)}}
+@keyframes ribbon{to{transform:rotate(-4deg)}}
+@keyframes nod{0%{transform:rotate(-1deg)}100%{transform:rotate(2deg)}}
+@media(max-width:944px){
+ #teams .label small{display:none}
+ .groups{flex:1}.groups button{flex:1;padding:4px 6px}
+}
+@media(max-width:700px){
+ #teams .label{gap:5px}
+ #teams .label small{display:block;font-size:14px}
+ .groups{order:3;width:100%;flex-basis:100%;gap:2px;padding:0}
+ .groups button{font-size:clamp(13px,3.4vw,16px);padding:4px 0;min-height:44px}
+ #teams .tag{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.actor .frill,.actor .ribbon,.actor .bob{animation:none}}
+</style></head>
+<body>
+<main id="game">
+<header>
+<h1><svg viewBox="0 0 50 50" aria-hidden="true"><g fill="none" stroke="#a69aff" stroke-width="3"><ellipse cx="25" cy="25" rx="24" ry="10" transform="rotate(32 25 25)"/><ellipse cx="25" cy="25" rx="24" ry="10" transform="rotate(-32 25 25)"/></g><path fill="#ffde53" d="M26 2H39L27 21H38L12 49L20 29H12Z"/></svg>物理<span>對決</span></h1>
+<div id="centerTitle">雙人即時對決</div>
+<nav><button id="help">玩法</button><button id="sound" aria-label="音效"></button><button aria-label="全螢幕" id="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/></svg></button><button hidden id="pause">暫停</button></nav>
+</header>
+<section id="arena" aria-label="對戰場地">
+<div id="landscape"></div><div class="moon"></div><div id="fighters"></div>
+<div class="versus">VS</div><div id="bars"></div><canvas id="fx"></canvas><div id="announce"></div>
+</section>
+<section id="selectScreen">
+<div id="teams" class="twins"></div>
+<div class="controls">
+<label>題庫<div class="picker"><select id="book" aria-label="選擇冊別"><option value="-1">三冊混合</option><option value="0">八年級上冊</option><option value="1">八年級下冊</option><option value="2">九年級全冊</option></select></div></label>
+<label>章節<div class="picker"><select id="chapter" aria-label="選擇章節"></select></div></label>
+<label>每題時間<div class="picker"><select id="duration" aria-label="每題時間"><option value="0">不限時</option><option value="15">15 秒</option><option value="30">30 秒</option><option value="60">60 秒</option></select></div></label>
+<label>每人血量<div class="picker"><select id="life" aria-label="每人血量"><option value="200">200 HP</option><option value="300" selected>300 HP</option><option value="500">500 HP</option></select></div></label>
+<button class="gold" id="fight">開始對戰</button>
+</div></section>
+<section id="battle" hidden><div id="panels" class="twins"></div></section>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle"><div id="dialogBody"></div><div id="actions"></div></dialog>
+<script>
+// 每題依次是題幹、正解、三個干擾項、解釋。兩位玩家各自洗牌。
+const books=['八年級上冊','八年級下冊','九年級全冊'];
+const bank=[];
+let unit,book;
+function chapter(n,title,raw){
+ book=n;unit=title;
+ for(let line of raw.trim().split('\n')){
+ let [q,ok,b,c,d,why]=line.trim().split('|');
+ bank.push({book,unit,q,a:[ok,b,c,d],why})
+ }}
+chapter(0,'機械運動',`
+坐在行駛中的巴士上，乘客相對甚麼是靜止的？|自己的座椅|路邊的樹|行人路|巴士站|乘客和座椅之間的位置沒有改變。
+小明用 20 秒跑完 100 米，平均速度是多少？|5 m/s|2 m/s|20 m/s|50 m/s|平均速度是總路程除以總時間，100 ÷ 20 = 5 m/s。
+汽車的速度是 72 km/h，換算成 m/s 是多少？|20|36|72|25|把 km/h 的數值除以 3.6，便得到 m/s 的數值。
+哪個長度最接近一張學生桌的高度？|75 cm|75 mm|7.5 m|7.5 cm|桌面通常比地面高約 0.7 至 0.8 m。
+尺上兩端讀數為 2.10 cm 和 6.40 cm，物體多長？|4.30 cm|8.50 cm|6.40 cm|4.20 cm|用末端讀數減起點讀數，零刻度磨損也可這樣量。
+勻速直線運動的路程與時間有甚麼關係？|成正比|成反比|路程不變|無關|速度不變，路程 s = vt，時間加倍，路程也加倍。
+`)
+chapter(0,'聲現象',`
+手按住正在發聲的鼓面，聲音就停止，說明甚麼？|發聲需要振動|聲音只能在空氣傳播|鼓面吸收所有聲音|聲速變成零|手使鼓面停止振動，鼓便不再發聲。
+聲音不能在哪種環境中傳播？|真空|水中|鋼鐵中|空氣中|聲波需要介質傳播，真空中沒有傳聲的介質。
+琴弦振動得愈快，聲音的哪個特徵會升高？|音調|響度|傳播速度|回聲次數|頻率愈高，音調愈高。
+同一面鼓敲得更用力，通常會增大甚麼？|響度|聲速|空氣密度|聲音的頻率一定加倍|鼓面振幅通常增大，在相同位置聽到的聲音更響。
+閉眼能分辨鋼琴和小提琴的同音高樂音，主要靠甚麼？|音色|音調|聲速|回聲|不同樂器的波形不同，音色也不同。
+隔了 2 秒聽到山壁回聲，聲速為 340 m/s，山壁多遠？|340 m|680 m|170 m|85 m|聲音往返一次，單程距離是 340 × 2 ÷ 2 = 340 m。
+`)
+chapter(0,'物態變化',`
+冰塊變成水，是哪一種物態變化？|熔化|凝固|液化|汽化|固態變成液態叫熔化，這個過程吸熱。
+冰飲杯外壁的小水珠從哪裏來？|空氣中水蒸氣液化|杯內水滲出|冰直接昇華|空氣凝固|水蒸氣接觸冰冷杯壁，放熱液化成小水珠。
+游泳後上岸覺得冷，主要原因是甚麼？|水蒸發吸熱|水凝固吸熱|水蒸發放熱|水液化吸熱|皮膚上的水蒸發時會從身體吸收熱量。
+乾冰直接變成氣體，這個過程叫甚麼？|昇華|凝華|液化|熔化|物質從固態直接變成氣態叫昇華。
+寒冷的窗玻璃上結出冰花，是水蒸氣發生了甚麼變化？|凝華|凝固|沸騰|昇華|水蒸氣直接變成固態冰晶，過程放熱。
+氣壓不變，純水持續沸騰時，水溫怎樣變化？|保持不變|一直上升|一直下降|先升後降|沸騰仍然需要吸熱，吸收的能量用於汽化。
+`)
+chapter(0,'光現象',`
+在均勻空氣中，影子的形成主要利用甚麼原理？|光沿直線傳播|光的反射|光的折射|光的色散|不透明的物體擋住沿直線傳播的光，在後方形成影子。
+光線與平面鏡的鏡面夾角為 30°，反射角是多少？|60°|30°|90°|0°|入射角從法線量起，為 90° − 30°。反射角等於入射角。
+站在平面鏡前 1.5 m，人與自己的像相距多遠？|3 m|1.5 m|0.75 m|6 m|像在鏡後 1.5 m，與人相距 1.5 + 1.5 = 3 m。
+從岸上看清澈的池底，覺得池水較淺，這是甚麼現象？|折射|漫反射|色散|直線傳播|光由水斜射入空氣後偏離法線，眼睛看到較高的虛像。
+白光通過三稜鏡後分成彩色光帶，稱為甚麼？|色散|漫反射|熔化|平面鏡成像|不同色光的折射程度不同，白光因此分開。
+人在平面鏡前慢慢走近鏡面，像的實際大小怎樣變？|不變|變大|變小|先大後小|平面鏡所成的像始終與物體等大。
+`)
+chapter(0,'透鏡及其應用',`
+哪種透鏡能使平行於主光軸的光線會聚於焦點？|凸透鏡|凹透鏡|平面鏡|平行玻璃板|凸透鏡對光有會聚作用。
+用放大鏡看見正立放大的字，字應放在哪裏？|一倍焦距以內|焦點上|兩倍焦距處|兩倍焦距以外|物距小於焦距時，凸透鏡成正立放大的虛像。
+用哪種鏡片可以矯正近視？|凹透鏡|凸透鏡|平面鏡|平行玻璃板|凹透鏡先讓光發散，使遠方物體的像向後移到視網膜上。
+物體放在凸透鏡兩倍焦距處，成甚麼像？|倒立等大實像|正立等大虛像|倒立縮小實像|正立放大虛像|當物距等於 2f，像距也等於 2f。
+照相機拍攝遠方風景，感光元件上形成甚麼像？|倒立縮小實像|正立縮小虛像|倒立放大實像|正立等大實像|物距大於兩倍焦距，像位於一倍和兩倍焦距之間。
+凸透鏡的焦距是 10 cm，物距為 15 cm，能成甚麼像？|倒立放大實像|正立放大虛像|倒立縮小實像|倒立等大實像|物距介乎一倍與兩倍焦距之間，與投影機原理相同。
+`)
+chapter(0,'質量與密度',`
+不規則小石塊能完全浸入水且不吸水，怎樣量它的體積？|量筒排水法|天平直接測量|秒錶計時|彈簧測力計直接讀取|石塊完全浸沒後，量筒兩次示數的差就是石塊體積。
+一塊金屬質量 54 g，體積 20 cm³，密度是多少？|2.7 g/cm³|0.37 g/cm³|34 g/cm³|74 g/cm³|密度 ρ = m/V = 54 ÷ 20 = 2.7 g/cm³。
+把均勻的實心鐵塊平分，溫度不變，每半的密度怎樣變？|不變|變成一半|變成兩倍|變成四倍|質量和體積同比例減少，兩者的比值不變。
+1 g/cm³ 等於多少 kg/m³？|1000|100|10|0.001|1 g = 0.001 kg，而 1 cm³ = 0.000001 m³。
+同一個鉛球從地球帶到月球，甚麼量保持不變？|質量|重力大小|當地重力加速度|靜放在地面的壓力|質量表示物體所含物質的多少，與地點無關。
+密度為 0.8 g/cm³ 的油有 50 cm³，質量是多少？|40 g|62.5 g|50 g|4 g|由 m = ρV，質量為 0.8 × 50 = 40 g。
+`)
+chapter(1,'力',`
+手把海綿壓扁，最直接說明力可以改變甚麼？|物體的形狀|物體的質量|物質的種類|物體的溫度一定上升|海綿在壓力作用下發生形變。
+穿滑冰鞋的人向前推牆，自己向後移動，說明甚麼？|物體間力的作用是相互的|只有牆受到力|牆沒有施力|推力只向前|人向前推牆時，牆同時向後推人。
+2 kg 的書包受到多大重力？取 g = 10 N/kg。|20 N|2 N|5 N|0.2 N|重力 G = mg = 2 × 10 = 20 N。
+斜坡上的小球受到的重力指向哪裏？|豎直向下|垂直坡面向下|沿坡向下|水平向前|重力的方向總是豎直向下，與坡度無關。
+以下哪項不屬於力的三要素？|作用時間|大小|方向|作用點|力的大小、方向和作用點都會影響力的作用效果。
+應用哪種儀器直接測量拉力？|彈簧測力計|天平|量筒|壓強計|在彈性限度內，彈簧伸長量與拉力成正比。
+`)
+chapter(1,'運動和力',`
+巴士突然煞車，乘客向前傾，主要是因為甚麼？|慣性|引力消失|空氣推動|質量增大|乘客的上身有保持原來運動狀態的趨勢。
+決定物體慣性大小的是甚麼？|質量|速度|合力|高度|質量愈大，改變運動狀態就愈困難。
+運動中的小球若突然不受任何力，將怎樣運動？|做勻速直線運動|立刻停止|慢慢停止|做圓周運動|根據牛頓第一定律，沒有外力時速度的大小和方向都不變。
+桌上的書保持靜止，哪兩個力互相平衡？|書的重力和桌對書的支持力|書壓桌和桌托書的力|桌的重力和書的重力|書的重力和書對桌的壓力|平衡力作用在同一物體上，這兩個力都作用在書上。
+在相同路面上，鞋底做出凹凸花紋主要為了甚麼？|增大摩擦|減小質量|減小重力|消除慣性|增加接觸面的粗糙程度，通常可增大摩擦。
+同一直線上，向左 8 N、向右 3 N，合力是多少？|向左 5 N|向右 5 N|向左 11 N|向右 11 N|方向相反的兩力相減，方向跟較大的力相同。
+`)
+chapter(1,'壓強',`
+書包帶做得寬一些，主要有甚麼好處？|減小肩膀所受壓強|減少書包質量|減小書包重力|增大肩膀所受壓力|壓力相同時，受力面積愈大，壓強愈小。
+20 N 的壓力垂直作用在 0.5 m² 上，壓強是多少？|40 Pa|10 Pa|20 Pa|4 Pa|壓強 p = F/S = 20 ÷ 0.5 = 40 Pa。
+同一水池中，水的壓強在哪個深度最大？|4 m|3 m|2 m|1 m|同種靜止液體中，深度愈大，液體壓強愈大。
+用吸管喝水，是甚麼把杯內的水推上吸管？|大氣壓|水的重力|水的慣性|磁力|吸氣使管內氣壓降低，外界大氣壓把水推上去。
+水深 2 m 處，水產生的壓強是多少？取 ρ = 1000 kg/m³，g = 10 N/kg。|20000 Pa|2000 Pa|5000 Pa|10000 Pa|液體壓強 p = ρgh = 1000 × 10 × 2 Pa。
+同一水平流管內，穩定流動的理想液體在流速較大處如何？|壓強較小|壓強較大|壓強必為零|密度必加倍|同一高度沿流線比較，流速愈大，靜壓愈小。
+`)
+chapter(1,'浮力',`
+木塊漂浮在水面，重力為 6 N，浮力多大？|6 N|0 N|3 N|12 N|漂浮時木塊受力平衡，浮力等於重力。
+在水中下沉的石頭，未碰底時是否受浮力？|受到向上浮力|沒有浮力|受到向下浮力|只受重力|石頭排開了水，因此受到浮力。下沉不代表沒有浮力。
+物體排開的水重 8 N，所受的浮力是多少？|8 N|4 N|80 N|無法判斷|阿基米德原理指出，浮力等於排開液體的重力。
+金屬塊重 10 N，完全浸在水中靜止懸掛，測力計示數 7 N。浮力多大？|3 N|7 N|10 N|17 N|向上的拉力和浮力之和等於重力，浮力為 10 − 7 = 3 N。
+實心鐵球完全浸沒在水中後，再下移少許，浮力怎樣變？|不變|增大|減小|變成零|水的密度和球排開水的體積都不變，浮力也不變。
+同一艘船由河水駛入海水，載重不變，排開水的體積如何？|變小|變大|不變|變成零|船始終漂浮，浮力不變。海水密度較大，排水體積較小。
+`)
+chapter(1,'功和機械能',`
+沿運動方向用 10 N 的力拉箱子走 3 m，拉力做功多少？|30 J|3 J|10 J|13 J|拉力與位移同向，功 W = Fs = 10 × 3 J。
+用力推牆，牆保持不動，推力對牆做功多少？|0 J|1 J|10 J|等於推力的數值|牆沒有移動距離，推力對牆不做功。
+機器在 5 秒內做了 200 J 的功，功率是多少？|40 W|1000 W|20 W|5 W|功率 P = W/t = 200 ÷ 5 = 40 W。
+同一輛小車的速度增大，動能怎樣變化？|增大|減小|不變|變為零|質量不變時，速度愈大，動能愈大。
+忽略空氣阻力，蘋果自由下落時發生甚麼能量轉化？|重力勢能變成動能|動能變成重力勢能|內能變成電能|動能變成彈性勢能|高度降低而速度增大，機械能保持不變。
+把彈簧壓縮後，在彈性限度內主要儲存甚麼能量？|彈性勢能|動能|電能|光能|彈簧發生彈性形變，儲存彈性勢能。
+`)
+chapter(1,'簡單機械',`
+使用理想定滑輪的主要好處是甚麼？|改變用力方向|省一半力|省一半功|省一半距離|定滑輪相當於等臂槓桿，能改變施力方向。
+理想動滑輪由兩段豎直繩承重，勻速提升 80 N 的物體需多大拉力？|40 N|80 N|160 N|20 N|兩段繩的拉力共同平衡重力，每段承擔一半。
+槓桿的動力臂是阻力臂的 3 倍，阻力 60 N，平衡時動力是多少？|20 N|180 N|30 N|60 N|動力 × 動力臂 = 阻力 × 阻力臂，所以動力為 60 ÷ 3 N。
+哪種工具正常使用時屬於費力槓桿？|筷子|開瓶器|核桃鉗|手推獨輪車|使用筷子時動力臂小於阻力臂，費力但省距離。
+總功 100 J，有用功 75 J，機械效率是多少？|75%|25%|100%|50%|機械效率等於有用功除以總功，再乘 100%。
+把同一箱子勻速推上相同高度，無摩擦斜面愈長，沿斜面的推力如何？|愈小|愈大|不變|等於零|理想斜面不省功，距離愈長，所需的推力愈小。
+`)
+chapter(2,'內能',`
+走近麵包店就聞到香味，反映了甚麼現象？|擴散|熔化|光的色散|凝固|香味分子不停地做無規則運動，逐漸散佈到空氣中。
+雙手互相摩擦後變暖，主要以哪種方式改變內能？|做功|熱傳遞|光的反射|蒸發|克服摩擦做功，機械能轉化為內能。
+熱水中的金屬匙逐漸變熱，主要透過甚麼改變內能？|熱傳遞|做功|電流|磁化|有溫度差時，熱量由高溫物體傳給低溫物體。
+相同質量的水和沙吸收相同熱量，水的比熱容較大，誰升溫較多？|沙|水|一樣多|都不升溫|由 Q = cmΔt 可知，熱量和質量相同時，比熱容愈小，溫升愈大。
+1 kg 水升溫 2 ℃，吸熱多少？水的比熱容為 4200 J/(kg·℃)。|8400 J|2100 J|4200 J|840 J|Q = cmΔt = 4200 × 1 × 2 J。
+在 0 ℃ 的冰塊是否具有內能？|有，分子仍在運動|沒有，分子已停止|只有熔化後才有|取決於是否移動|物體的內能與分子熱運動和相互作用有關，0 ℃ 不是絕對零度。
+`)
+chapter(2,'內能的利用',`
+四衝程汽油機中，哪個衝程將內能轉化為機械能？|做功|吸氣|壓縮|排氣|高溫高壓燃氣推動活塞，對外做功。
+四衝程內燃機每完成一個工作循環，曲軸轉幾圈？|2 圈|1 圈|4 圈|8 圈|每個衝程曲軸轉半圈，四個衝程共兩圈。
+汽油機壓縮衝程中，混合氣體的內能一般怎樣變化？|增加|減少|不變|變為零|活塞壓縮氣體做功，使混合氣體內能增加。
+燃料完全燃燒放熱 500 J，對外做有用功 150 J，效率是多少？|30%|70%|15%|50%|熱機效率為 150 ÷ 500 × 100% = 30%。
+同一種均勻燃料的質量加倍，它的熱值如何變化？|不變|加倍|減半|變成四倍|熱值描述單位質量燃料完全燃燒放出的熱量，與總質量無關。
+熱值為 30 MJ/kg 的燃料，完全燃燒 2 kg 放出多少熱量？|60 MJ|15 MJ|32 MJ|30 MJ|Q = mq = 2 × 30 MJ。
+`)
+chapter(2,'電流和電路',`
+兩燈串聯，若一盞燈的燈絲斷開，另一盞會怎樣？|熄滅|更亮|亮度不變|閃爍不停|串聯電路只有一條電流路徑，一處斷開便沒有電流。
+兩盞燈能各自獨立開關，最簡單的接法是甚麼？|兩燈並聯|兩燈串聯|兩燈短路|斷開電源|並聯電路的各支路可用各自的開關控制。
+測量通過小燈泡的電流，電流表應怎樣連接？|與燈泡串聯|與燈泡並聯|直接接在電源兩端|只接一個接線柱|電流表要與被測元件流過相同的電流。
+兩條並聯支路電流分別為 0.2 A 和 0.3 A，總電流是多少？|0.5 A|0.1 A|0.06 A|0.3 A|幹路電流等於各支路電流之和。
+兩個同種電荷靠近時會怎樣？|互相排斥|互相吸引|沒有作用力|必定消失|同種電荷相斥，異種電荷相吸。
+金屬導線中的自由電子向左定向移動，電流方向如何？|向右|向左|向上|沒有電流|電流方向按正電荷定向移動的方向規定，與電子移動方向相反。
+`)
+chapter(2,'電壓和電阻',`
+測量小燈泡兩端電壓，電壓表應怎樣接？|與燈泡並聯|與燈泡串聯|只接正極|代替燈泡|電壓表要跨接在被測元件兩端。
+三節 1.5 V 乾電池同向串聯，總電壓是多少？|4.5 V|1.5 V|3 V|0.5 V|同向串聯時每節電池的電壓相加。
+兩燈並聯在 6 V 電源兩端，每盞燈兩端電壓是多少？|6 V|3 V|12 V|0 V|並聯各支路兩端的電壓相等。
+同材料、同粗細、溫度相同的兩條電阻絲，哪條電阻大？|較長的|較短的|兩者相同|無法比較|其他條件相同時，導線愈長，電阻愈大。
+同材料、同長度、同溫度的電阻絲，橫截面積加倍後電阻如何？|減半|加倍|不變|變成四倍|電阻與橫截面積成反比。
+滑動變阻器主要靠改變甚麼來調節電阻？|接入的電阻絲長度|電阻絲的材料|電源的極性|電流的方向|移動滑片會改變電流通過的電阻絲長度。
+`)
+chapter(2,'歐姆定律',`
+10 Ω 電阻兩端的電壓是 5 V，通過的電流是多少？|0.5 A|2 A|5 A|50 A|I = U/R = 5 ÷ 10 A。
+電阻為 20 Ω，電流為 0.3 A，兩端電壓是多少？|6 V|60 V|0.015 V|20 V|U = IR = 0.3 × 20 V。
+某電阻兩端電壓 12 V，通過的電流 2 A，電阻是多少？|6 Ω|24 Ω|10 Ω|14 Ω|R = U/I = 12 ÷ 2 Ω。
+兩個 6 Ω 電阻並聯，等效電阻是多少？|3 Ω|12 Ω|6 Ω|36 Ω|兩個相同電阻並聯，等效電阻是單個電阻的一半。
+4 Ω 和 8 Ω 的電阻串聯，總電阻是多少？|12 Ω|4 Ω|2 Ω|32 Ω|串聯總電阻等於各電阻之和。
+電壓保持不變，電阻增至原來的 3 倍，電流變為原來的多少？|1/3|3 倍|9 倍|不變|由 I = U/R 可知，電壓一定，電流與電阻成反比。
+`)
+chapter(2,'電功率',`
+電器兩端電壓 12 V，電流 2 A，電功率是多少？|24 W|6 W|14 W|10 W|電功率 P = UI = 12 × 2 W。
+1000 W 的電器工作 2 小時，消耗多少電能？|2 kW·h|0.5 kW·h|20 kW·h|2000 kW·h|1000 W 是 1 kW，電能 W = Pt = 1 × 2 kW·h。
+家庭電能表記錄的是甚麼？|消耗的電能|瞬時電流|電阻|電壓|電能表累計電器所消耗的電能，常用單位為 kW·h。
+一度電相當於多少焦耳？|3.6 × 10⁶ J|1000 J|3600 J|3.6 × 10⁵ J|1 kW·h = 1000 W × 3600 s = 3.6 × 10⁶ J。
+電阻和通電時間不變，電流加倍，產生的熱量變為原來的多少？|4 倍|2 倍|一半|不變|焦耳定律 Q = I²Rt，電流加倍，電熱為原來的四倍。
+一盞燈標有「6 V 3 W」，正常發光時電流是多少？|0.5 A|2 A|18 A|3 A|正常發光時 I = P/U = 3 ÷ 6 A。
+`)
+chapter(2,'生活用電',`
+家庭電路的各個插座通常採用甚麼連接方式？|並聯|串聯|全部短路|首尾串聯|並聯可讓各插座取得相同的供電電壓。
+相同電壓下，開啟更多並聯的電器，幹路電流會怎樣？|增大|減小|不變|變為零|幹路電流等於各支路電流之和。
+保險絲熔斷主要利用電流的甚麼效應？|熱效應|磁效應|化學效應|發光效應|電流過大產生大量熱，使保險絲熔斷，切斷電路。
+三腳插頭中，與金屬外殼相連的是哪一端？|接地端|火線端|零線端|天線端|保護接地為漏電電流提供通路，降低觸電風險。
+額定電壓相同的電器正常工作時，哪個電流最大？|1500 W 電熱水壺|10 W 燈泡|60 W 風扇|100 W 電視|I = P/U，電壓相同時，功率愈大，電流愈大。
+正常家庭電路中，哪個部件能在電流過大時自動斷開？|過電流斷路器|普通插座|電能表|牆上照明開關|過電流斷路器會在過載或短路等情況下切斷電路。
+`)
+chapter(2,'電與磁',`
+磁鐵的兩個北極靠近，會發生甚麼？|互相排斥|互相吸引|磁性消失|沒有作用|同名磁極相斥，異名磁極相吸。
+在磁鐵外部，磁感線由哪一極指向哪一極？|北極到南極|南極到北極|北極到北極|南極到南極|磁鐵外部的磁感線由 N 極出發，回到 S 極。
+通電導線使旁邊的小磁針偏轉，說明甚麼？|電流周圍有磁場|導線不導電|電流沒有方向|磁針失去磁性|這是奧斯特實驗，顯示電流具有磁效應。
+電磁鐵的線圈匝數不變，適當增大電流，磁性通常怎樣變？|增強|減弱|消失|不變|其他條件相同時，線圈電流愈大，磁場通常愈強。
+電動機主要把電能轉化為甚麼能量？|機械能|核能|化學能|太陽能|通電線圈在磁場中受到力而轉動。
+常見交流發電機利用的主要原理是甚麼？|電磁感應|光的折射|電流熱效應|慣性|線圈轉動時，穿過線圈的磁通量改變，產生感應電壓。
+`)
+chapter(2,'信息的傳遞',`
+太空中的衛星主要靠甚麼把訊號傳回地球？|電磁波|聲波|水波|超聲波|電磁波可以在真空中傳播。
+真空中電磁波的傳播速度約為多少？|3 × 10⁸ m/s|340 m/s|3 × 10⁵ m/s|1500 m/s|光也是電磁波，在真空中以光速傳播。
+同一介質中波速不變，頻率加倍，波長變成原來的多少？|一半|兩倍|四倍|不變|波速等於頻率乘波長，波速一定時兩者成反比。
+光纖引導光訊號，主要利用哪種現象？|全反射|聲波反射|電磁感應|熔化|光在纖芯與包層界面滿足條件時會發生全反射。
+調頻廣播所用的無線電波屬於哪一類？|電磁波|聲波|超聲波|水波|收音機先接收電磁波，再把訊號轉成聲音。
+週期為 0.01 秒的週期訊號，頻率是多少？|100 Hz|0.01 Hz|10 Hz|1000 Hz|頻率是週期的倒數，1 ÷ 0.01 = 100 Hz。
+`)
+chapter(2,'能源與可持續發展',`
+以下哪一項屬於可再生能源？|風能|煤炭|石油|天然氣|風能可由自然過程持續補充。
+太陽能電池板工作時主要把光能轉化為甚麼？|電能|核能|聲能|重力勢能|太陽能電池利用光伏效應產生電能。
+太陽內部釋放巨大能量的主要方式是甚麼？|核聚變|煤燃燒|核裂變|汽化|太陽內部的輕原子核聚合，釋放能量。
+目前常見核電站的反應堆主要利用甚麼？|核裂變|核聚變|光的色散|化石燃料燃燒|重原子核裂變時釋放能量，產生的熱可用於發電。
+水力發電時，高處水庫中的水主要儲存了甚麼能量？|重力勢能|化學能|電能|核能|高處的水流下時，重力勢能轉為動能，帶動水輪機。
+兩盞燈提供相同照明，哪盞工作相同時間更省電？|功率較小的|功率較大的|電線較長的|燈罩較大的|電能 W = Pt，使用時間相同，功率小便較省電。
+`)
+
+</script><script>
+const characters=[
+ ['焰尾','熾焰衝擊','#ff682f','#ffcc51','#ac2034','#fff1c9'],
+ ['霜耳','冰晶風暴','#46c7ff','#c4fdff','#4054bd','#eefaff'],
+ ['雷影','紫電閃擊','#a074ff','#ffe654','#49257e','#c6b1ff'],
+ ['青嵐','旋風飛葉','#23dbab','#cbff73','#106069','#f2ffce']
+];
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+function sigil(k,c){
+return '<path fill="'+c+'" stroke="none" d="'+[
+'M0 -15Q-1 -9 7 -4L8 -9Q20 8 2 14Q8 9 0 2Q0 7 -5 10L-5 13Q-18 8 -10 -6L-8 -2Z',
+'M0 -15L11 0L0 15L-11 0Z M0 -7L-5 0L0 7L5 0Z',
+'M0 -14H11L3 -3H11L-6 16L-2 3H-11Z',
+'M-11 11Q-16 -9 13 -13Q13 11 -6 10L5 -4Z'][k]+'"/>'}
+function pet(k,icon=false){
+if(k>=4)return castPortrait(k,icon);
+const [name,skill,c,g,d,l]=characters[k],dark='#131533',white=k===2?'#5c4699':l,base=[c,l,'#423076',l][k],id='h'+k+(icon?'i':'s');
+const path=(p,f,more='')=>'<path d="'+p+'" fill="'+f+'" '+more+'/>';
+let ear=[
+'M-46 93Q-72 62 -64 16Q-35 23 -9 56Z',
+'M-39 85Q-87 15 -50 4Q-19 -2 -12 66Z',
+'M-50 102L-68 22L-8 58Z',
+'M-49 88C-113 62 -54 1 -18 52L-11 77Z'][k];
+let inner=['M-46 67L-58 30L-25 54','M-41 66Q-69 14 -49 14Q-34 11 -24 60','M-52 71L-59 36L-24 60','M-50 69Q-76 51 -52 41Q-34 35 -23 61'][k]
+let tail=[
+'M-20 155Q-70 97 -107 115L-103 95Q-135 126 -105 162Q-89 188 -34 186Z',
+'M-23 169C-107 182 -76 113 -54 135Q-30 126 -23 169Z',
+'M-21 175L-88 174L-75 146L-109 140L-84 90L-78 125L-51 132L-60 153L-26 148Z',
+'M-29 184Q-104 181 -92 136Q-88 101 -64 123Q-51 138 -72 143Q-70 156 -37 151Z'][k];
+let body='<g stroke="'+dark+'" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">';
+body+='<g class="tail">'+path(tail,k===3?d:base);
+if(!k)body+=path('M-83 118L-104 115L-103 95Q-135 126 -105 162L-93 146L-97 137L-83 139L-91 128Z',l);
+body+='</g>'+path('M-31 130Q-61 109 -106 139L-86 143L-96 159Q-69 143 -31 152Z',d,'class="scarf"');
+for(let s of [-1,1])body+='<g transform="scale('+s+' 1)">'+path('M1 168L5 192L24 211L47 197L30 164Z','#272348')+path('M14 199L39 184L43 197Q59 199 57 213Q48 218 17 215L10 211Z',d)+path('M18 202L40 191L43 199L21 208Z',c,'stroke-width="2"')+path('M20 211H53','none','stroke="#ffd993" stroke-width="3"')+'</g>';
+body+=path('M-30 132L-39 177L-18 194L-3 184L18 194L37 177L29 133Z','#282946')+
+path('M-31 152L0 179L30 152L34 172L0 187L-36 173Z',d)+path('M-34 158L0 173L30 157L30 166L0 181L-34 166Z','#ffcc69','stroke-width="3"');
+for(let s of [-1,1])body+='<g transform="scale('+s+' 1) translate('+(s===1?'6 -9':'0 1')+')">'+path('M26 139Q50 128 56 162L39 177L26 166Z',c)+path('M37 152L56 142L69 164L44 176Z','#293054')+path('M40 161L63 150L67 157L43 169Z','#ffca62','stroke-width="2"')+path('M53 145Q47 137 57 129Q68 123 76 133Q83 147 69 153L59 154Z',white)+path('M56 143Q65 135 63 145','none','stroke-width="3"')+'</g>';
+body+=path('M-39 130Q0 116 40 130L32 150L1 160L-34 148Z',d)+path('M-37 134Q-10 150 33 132L23 146L-8 151L-35 141Z',c,'stroke="none"')+'<g transform="translate(4 154) scale(.78)"><circle r="17" fill="#242244" stroke="#ffdb86"/>'+sigil(k,g)+'</g>';
+body+='<g class="head" transform="translate(3 0)">';
+for(let s of [-1,1])body+='<g transform="scale('+s+' 1)">'+path(ear,k===3?d:base)+path(inner,k===0?'#94273b':k===1?'#80affc':k===2?'#dc7ad6':c,'stroke="none"')+'</g>';
+body+=path('M-59 86Q-57 49 -17 45L-29 33Q-15 32 2 40L-2 24Q13 27 26 48Q57 54 58 89L67 88L60 103L68 106L47 123Q9 148 -38 130L-67 114L-58 108L-70 92Z',base);
+body+=path('M-55 83Q-36 48 -17 50L-20 43L4 48L4 35L24 55Q45 61 49 74Q22 57 5 66Q-35 59 -55 83Z',k===1||k===3?'#fff':k===2?'#7358bc':'#ffac43','stroke="none"');
+body+=path('M-58 102L-39 101Q-20 90 2 109Q22 90 48 99L60 97L52 110L59 108Q26 143 -17 132L-55 115L-43 113Z',white,'stroke="none"');
+for(let s of [-1,1]){
+ body+='<g transform="translate(6 0) scale('+s+' 1)">';
+ if(k===3)body+=path('M15 87Q53 60 47 99Q41 122 21 109Z','#13414b','stroke="none"');
+ body+=path('M11 91L41 78Q43 111 23 108Q12 107 11 91Z','#fff','stroke-width="3"')+
+ '<ellipse cx="24" cy="95" rx="10" ry="13" fill="'+dark+'" stroke="none"/><ellipse cx="24" cy="101" rx="7" ry="5" fill="'+(k===1?c:g)+'" stroke="none"/><ellipse cx="24" cy="97" rx="3" ry="6" fill="'+dark+'" stroke="none"/><circle cx="28" cy="91" r="3.8" fill="white" stroke="none"/>'+
+ path('M10 90L43 76L39 83L13 94Z',dark,'stroke-width="2"')+path('M35 114L43 111','none','stroke="'+(k===2?'#ff93ba':'#f08c88')+'" stroke-width="3"')+'</g>';
+}
+body+=path('M1 109Q6 107 11 109L6 113Z',dark,'stroke-width="2"')+path('M-3 117Q4 125 15 116','none','stroke-width="3.4"')+
+path('M-53 69L-6 58L52 65L49 73L7 70L-51 80Z',d,'stroke-width="3"')+
+'<g transform="translate(4 65) scale(.82)">'+path('M-22 0L0 -21L22 0L0 20Z',dark,'stroke="#ffcb72" stroke-width="4"')+sigil(k,g)+'</g></g></g>';
+return '<svg aria-hidden="true" viewBox="'+(icon?'-75 12 150 132':'-120 -6 240 236')+'">'+body+'</svg>'
+}
+function valley(){
+let seed=954; const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+const mountains=(y,s,fill,opacity)=>'<g opacity="'+opacity+'" fill="'+fill+'">'+many(27,i=>{let x=i*63-80,h=rand()*s+16;return '<path d="M'+x+' '+y+'l84 -'+h+' l30 15 20 -6 70 '+h+'Z"/>'})+'</g>';
+const pine=(x,y,h)=>'<g fill="#161943" transform="translate('+x+' '+y+') scale('+h+')"><path d="M0 -110L-12 -74L-6 -76L-22 -47L-13 -50L-31 -17L-4 -23L-4 0H4V-23L31 -17L14 -52L23 -48L6 -77L12 -75Z"/></g>';
+function temple(x,y,s){
+return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M0 -240V0" stroke="#292147" stroke-width="4"/>'+many(4,i=>'<g transform="translate(0 '+(-150+i*46)+') scale('+(0.65+i*.15)+')"><path d="M-54 0H54V62H-54Z" fill="#251c43"/>'+many(6,j=>'<rect x="'+(j*16-44)+'" y="23" width="7" height="16" fill="'+(rand()>.3?'#ffb373':'#764463')+'"/>')+'<path d="M-92 -6Q-53 6 0 -44Q50 4 92 -6L68 13H-68Z" fill="#13183b" stroke="#241b4d" stroke-width="4"/><path d="M-91 -6Q-53 8 0 -44Q45 3 91 -6" fill="none" stroke="#ffac91" stroke-width="3"/></g>')+'</g>'}
+return `<svg viewBox="0 0 1600 500" preserveAspectRatio="none" aria-hidden="true" class="land">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#100e35"/><stop offset=".3" stop-color="#382477"/><stop offset=".63" stop-color="#9e53ae"/><stop offset=".83" stop-color="#ff967e"/></linearGradient>
+<radialGradient id="haze"><stop stop-color="#ffdfa0"/><stop offset=".58" stop-color="#ff9b94" stop-opacity=".63"/><stop offset="1" stop-color="#ff7297" stop-opacity="0"/></radialGradient>
+<linearGradient id="stone" x2="0" y2="1"><stop stop-color="#745485"/><stop offset=".28" stop-color="#443866"/><stop offset="1" stop-color="#181831"/></linearGradient>
+<linearGradient id="side"><stop stop-color="#ff3941" stop-opacity=".24"/><stop offset=".46" stop-color="#fe2852" stop-opacity="0"/><stop offset=".54" stop-color="#3667fc" stop-opacity="0"/><stop offset="1" stop-color="#2399ff" stop-opacity=".31"/></linearGradient>
+</defs><rect width="1600" height="500" fill="url(#sky)"/><ellipse cx="800" cy="345" rx="540" ry="280" fill="url(#haze)"/>
+${many(145,()=>'<circle cx="'+rand()*1600+'" cy="'+rand()*280+'" r="'+(rand()*1.8+.45)+'" fill="white" opacity="'+rand()+'"/>')}
+${many(30,()=>'<path d="M'+rand()*1600+' '+(130+rand()*198)+' l-260 19 108 -14Z" fill="#fbaecf" opacity=".17"/>')}
+${mountains(405,148,'#623681',.58)}
+${mountains(434,127,'#3d2a67',.85)}
+${temple(575,374,.54)}${temple(1025,374,.54)}
+${many(12,i=>pine(415+i*67,408,.28+rand()*.62))}
+${many(2,i=>'<g transform="translate('+(i*1600)+' 0) scale('+(i?-1:1)+' 1)">'+temple(98,354,1.21)+'<path d="M0 258L165 334L216 325L385 391L486 406H0Z" fill="#161837"/>'+many(10,j=>pine(j*39,297+j*14,.6+rand()*.78))+'<path d="M-50 122Q76 231 275 123" fill="none" stroke="#1b153c" stroke-width="5"/>'+many(4,j=>'<g transform="translate('+(j*63+7)+' '+(202-(j-1.5)**2*11)+')"><rect x="-13" y="-28" width="26" height="46" fill="#291732"/><rect x="-17" y="-22" width="34" height="35" rx="11" fill="#f25241"/><rect x="-9" y="-22" width="18" height="35" rx="6" fill="#ffbd58"/><path d="M0 16v20" stroke="#fc6845" stroke-width="6"/></g>')+'</g>')}
+<rect y="392" width="1600" height="108" fill="url(#stone)"/><path d="M0 394H1600" stroke="#feb093" stroke-width="5"/>
+${many(19,i=>'<path d="M'+(i*96-64)+' 395L'+(i*157-613)+' 500" stroke="#201b43" stroke-width="4"/>')}
+<path d="M0 419H1600M0 464H1600" stroke="#201b43" stroke-width="5"/><path d="M0 422H1600M0 467H1600" stroke="#936285" stroke-width="2"/>
+<rect width="1600" height="500" fill="url(#side)"/></svg>`
+}
+
+</script><script>
+characters.push(
+ ['櫻音','櫻花飛舞','#ff629e','#fff3d4','#ae214f','#ffb7d7'],
+ ['星璃','月光星河','#a087ff','#ffeb79','#4a3396','#c9b4ff'],
+ ['琥珀','太陽脈衝','#ff982d','#fff487','#b63822','#ffcd59'],
+ ['澄海','深海漩渦','#27cbeb','#a9fbff','#1556a0','#83efff'],
+ ['奶栗','甜橙彈跳','#ffae53','#fff198','#914f2b','#fff2d3'],
+ ['啵啵','泡泡浪潮','#ff89bb','#99fcff','#bd4a79','#ffe0ee'],
+ ['糰糰','彩雲星雨','#c39bff','#ffe192','#7958c2','#fff9f5'],
+ ['豆芽','飛葉旋舞','#81da44','#ecff8c','#21936b','#e1ffa9']
+);
+const castGroups=['元素獸','少女隊','萌動物'];
+function castPortrait(k,icon){
+ const girl=k<8,j=k%4;
+ const [,,c,g,d,l]=characters[k],ink='#201736',gold='#ffcf59',cream='#fff6dd';
+ const P=(p,f,s=ink,w=4)=>`<path d="${p}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
+ const E=(x,y,a,b,f,s=ink,w=4)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
+ const C=(x,y,r,f,s,w)=>E(x,y,r,r,f,s,w);
+ const group=(tr,v,cls='')=>`<g class="${cls}" transform="${tr}">${v}</g>`;
+ const pair=fn=>[-1,1].map(side=>group('scale('+side+' 1)',fn(side))).join('');
+ const flower=(x,y,r)=>group('translate('+x+' '+y+') scale('+r+')',many(5,n=>group('rotate('+n*72+')',E(0,-9,6,8,'#fff1fa','#ae315b',1.7)))+C(0,0,4.6,gold,'#a62b62',1.7));
+ const star=(x,y,r,clr=gold)=>group('translate('+x+' '+y+') scale('+r+')',P('M0 -16L5 -5L16 -4L8 4L10 15L0 9L-10 15L-8 4L-16 -4L-5 -5Z',clr,ink,2.5));
+ const gem=(x,y,r,clr)=>group('translate('+x+' '+y+') scale('+r+')',P('M0 -16L11 0L0 16L-11 0Z',clr,'#653765',2)+P('M0 -12L-7 0H0Z','white','none'));
+ let body='',head='';
+ if(girl){
+ const skin=['#ffe2c6','#ffe3d6','#b56547','#f7c397'][j],hair=['#ff8fab','#7063d8','#5b2640','#21bbbd'][j],shadow=['#bd345f','#372c73','#321e39','#10647d'][j],shine=['#ffd9de','#b5a1ff','#d9774e','#97fff1'][j];
+ if(j===0)body+=pair(()=>group('translate(0 0)',P('M43 52Q92 5 96 75Q94 112 106 124Q98 125 90 117Q94 139 77 151Q80 132 65 119Q49 103 54 78Z',shadow)+P('M57 62Q88 20 89 77Q86 117 99 120Q84 114 78 88L75 112Q58 96 57 62Z',hair,'none'),'ribbon'));
+ if(j===1)body+=P('M-59 70Q-58 129 -92 171L-63 166L-74 185L-34 169L46 188L42 173L73 178Q51 122 59 76Z',shadow)+P('M-52 111Q-54 132 -70 159L-41 149L-51 167L-4 149Z',hair,'none');
+ if(j===2)body+=pair(()=>C(51,49,29,shadow)+C(66,53,22,hair)+C(53,35,20,hair)+P('M43 30Q56 17 67 36Q53 29 43 38Z',shine,'none'));
+ if(j===3)body+=group('translate(0 0)',P('M-18 53Q-58 -3 -83 51Q-100 88 -79 118Q-69 142 -106 153Q-79 167 -50 146Q-31 122 -55 78Z',shadow)+P('M-30 46Q-85 5 -84 70Q-87 96 -65 118Q-63 144 -92 153Q-45 149 -56 103L-65 76Z',hair,'none')+P('M-44 41Q-73 20 -79 63Q-65 38 -44 51Z',shine,'none'),'ribbon');
+ body+=P('M-25 124L-73 188L-29 180L0 191L55 184L28 129Z',d);
+ body+=pair(()=>P('M6 169L11 205L32 202L29 168Z',ink)+P('M12 194L32 189L36 199Q50 202 45 215L12 215Z',d)+P('M12 199L32 195L32 190L12 194Z',gold,ink,2)+P('M17 210H41','none',l,3));
+ body+=P('M-24 126L-20 156L-43 181Q-25 196 0 188Q23 196 43 181L22 154L27 128Z',c)+P('M-36 178Q-16 186 1 180Q18 187 37 178','none',cream,5)+P('M-15 126L0 162L15 126Z',cream)+P('M-26 154L0 160L25 154L27 164L0 170L-27 164Z',shadow,ink,3)+gem(0,162,.56,gold);
+ body+=pair(side=>group('rotate('+(side===1?-19:9)+' 28 139)',P('M23 131Q45 117 51 141L62 152L49 170L28 159Z',d)+P('M34 155L50 137L55 142L40 162Z',gold,ink,2)+C(57,159,12,skin)+P('M50 157L55 154','none',ink,2.5)));
+ body+=P('M-35 125L-4 147L33 125L17 150L0 145L-22 152Z',l,ink,3)+star(0,146,.68);
+ head+=E(0,83,64,59,shadow)+pair(()=>C(53,108,10,skin))+P('M-55 83Q-57 136 4 138Q63 136 56 79Q16 30 -55 83Z',skin);
+ head+=group('translate(5 0)',pair(()=>group('translate(25 101)',
+   P('M-13 -5Q-1 -23 11 -11L17 -15L13 -7Q15 15 0 16Q-14 15 -13 -5Z','#fff',ink,3)+
+   E(-2,0,10.4,14,ink,'none')+E(-2,6,8,7,[d,'#7262db','#e1731e','#0a8fb0'][j],'none')+
+   E(-2,-1,4,8,ink,'none')+C(-6,-6,3.9,'white','none')+C(2,5,2.15,'white','none')+
+   P('M-13 -5Q-1 -21 12 -10L18 -14','none',ink,4)+P('M-14 -18L6 -24','none',shadow,3)+
+   E(12,16,7.6,3.2,j===2?'#ef896d':'#f79593','none')))+
+   (j===2?P('M-5 119Q0 132 7 119Z','#ff9993',ink,2.5):P('M-5 121Q1 126 6 120','none',ink,2.6)));
+ const bang=[
+ 'M-59 111Q-73 88 -56 49Q-28 9 10 26Q42 21 56 55Q69 78 54 105L40 80Q18 77 7 57Q11 74 26 80Q4 86 -12 70L-25 85L-24 69L-43 88L-45 112Z',
+ 'M-56 124Q-85 45 -34 38L47 40Q65 65 55 120L43 104L43 76L21 65L29 79L-3 75L-13 63L-15 78L-40 77L-44 108Z',
+ 'M-58 106Q-73 84 -58 54Q-38 16 6 30Q67 28 60 92L50 104L44 79Q19 83 14 60Q-1 89 -42 80L-48 104Z',
+ 'M-54 121Q-76 79 -54 46Q-37 14 -5 28Q15 15 39 35Q69 44 57 101L41 77L42 65Q27 78 11 75L22 56Q-2 85 -39 88L-41 116Z'][j];
+ head+=P(bang,hair)+P('M-51 63Q-34 32 -8 40L-27 51L-21 52L-44 64L-43 56Z',shine,'none')+P('M18 39Q42 40 49 63L36 54L39 59Z',shine,'none');
+ if(j===0)head+=flower(-52,65,1.12)+flower(-39,78,.62)+flower(54,62,.68);
+ if(j===1)head+=P('M-77 62L-47 42Q-26 13 19 6L12 20L53 47L75 59Q13 50 -77 62Z',shadow)+P('M-51 50Q-12 29 51 46L60 57L-59 58Z',gold,ink,3)+P('M-78 64Q-5 46 72 60Q78 74 31 65Q-4 61 -74 74Z','#423479')+star(-29,50,1)+P('M14 20A15 15 0 1 0 31 38Q12 38 14 20Z',gold,'none');
+ if(j===2)head+=P('M-57 56L60 48','none',ink,11)+pair(()=>group('translate(26 51) rotate(-9)',E(0,0,23,16,gold)+E(0,0,17,11,'#24649a',ink,2.6)+P('M-16 1L-7 -9H2L-12 7ZM-5 8L8 -8L12 -6L1 9Z','#90fcff','none')));
+ if(j===3)head+=P('M-40 39L-37 16L-15 29L0 5L15 28L37 15L33 39L-2 52Z',gold)+gem(0,34,.87,c)+pair(()=>C(57,106,5,g,ink,2)+gem(57,120,.52,c));
+ }else{
+  const base=[c,l,l,c][j];
+  body=pair(()=>E(34,204,22,12,base));
+  if(j===1)body+=P('M-21 188Q-96 219 -99 152Q-78 176 -55 154Z',l)+P('M-35 184Q-88 197 -90 165','none',c,5);
+  if(j===2)body+=C(-54,168,22,l);
+  body+=E(0,162,54,45,base)+E(1,177,36,27,j===2?'#e5ddff':cream,'none');
+  body+=pair(side=>group('rotate('+(side===1?-22:15)+' 47 153)',E(52,159,14,21,base)+E(55,156,6,8,j===2?'#a47aae':'#ffa388','none')));
+  body+=P('M-40 141Q-90 132 -89 169L-70 164L-67 177L-36 155Z',d,ink,4).replace('<path','<path class="scarf"');
+  body+=P('M-49 137L46 137L41 159Q0 178 -43 157Z',j===0?'#e5533b':d);
+  body+=[C(5,164,11,gold,ink,2.8)+P('M-1 165H10M5 165V173','none',ink,2.5),gem(5,164,.83,g),star(5,164,.87),P('M-6 163Q-5 148 20 153Q20 172 -6 168Z',g,ink,2.5)][j];
+  let face=[c,l,'#f6d9c3',c][j];
+  if(j===0)head+=pair(()=>C(53,46,24,c)+C(53,46,14,'#ffa68c',d,2));
+  if(j===1)head+=pair(()=>group('rotate(-9 63 87)',P('M57 68Q86 19 95 45Q97 57 77 69Q108 57 105 78Q105 90 78 91Q102 106 88 116Q76 121 52 104Z',c)+P('M64 78L82 55M66 86L92 78M63 91L81 104','none','#ffdbee',4),'frill'));
+  if(j===2){
+    head+=many(14,n=>{let a=n*Math.PI/7;return C(61*Math.cos(a),88+51*Math.sin(a),23,l)})+E(0,87,77,63,l,'none');
+    head+=pair(()=>E(65,73,26,17,'#e0ae90')+E(68,74,14,7,'#f78688','none'));
+  }
+  if(j===3)head+=pair(()=>C(43,54,30,c));
+  head+=P(j===2?'M-56 99C-56 48 54 43 56 96C61 160 -55 162 -56 99Z':'M-74 104C-78 54 -45 35 -4 35Q66 30 73 86Q86 143 29 150Q-32 160 -63 137Q-77 126 -74 104Z',face);
+  if(j===0){
+    head+=P('M-70 117Q-62 97 -30 105Q-3 81 25 105Q67 98 70 117Q61 150 2 149Q-57 149 -70 117Z',l,'none');
+    head+=P('M-15 39L-10 64L-2 51L6 66L11 39Z',d,'none');
+    head+=P('M-23 38Q-44 24 -29 11Q-16 2 4 9Q23 17 9 37Z','#ff8b21',ink,3.8)+P('M-13 10Q-8 0 7 2Q6 13 -13 10Z','#69cd63',ink,2.7)+P('M-32 22L-26 16','none',cream,3.5);
+  }
+  if(j===1)head+=P('M-30 58Q-15 43 12 47','none','#fff',7)+pair(()=>C(53,92,3,c,'none')+C(43,87,2.5,c,'none'))+star(-42,57,.65,g);
+  if(j===2)head+=pair(()=>C(41,58,20,l))+C(15,49,23,l)+C(-15,51,22,l)+E(0,52,33,14,l,'none')+star(-44,54,.95)+star(-29,68,.45,c);
+  if(j===3){
+   head+=P('M-59 112Q-5 86 60 114Q56 147 0 149Q-42 148 -59 112Z',l,'none')+pair(()=>E(44,59,22,23,cream,'none'));
+   head+=P('M0 47L-1 25Q-26 31 -30 8Q-6 4 0 22Q8 4 29 9Q28 25 2 26Z','#65c750',ink,3.6)
+  }
+  const ex=[32,36,25,43][j],ey=[96,94,100,60][j];
+  head+=group('translate(4 0)',pair(()=>{
+   let eye=E(ex,ey,j===3?12:8,j===3?14:11,ink,'none')+C(ex-2,ey-4,3.2,'white','none')+C(ex+2,ey+5,1.6,g,'none');
+   let x=[46,49,37,48][j],y=j===3?96:116;
+   return eye+E(x,y,11.5,6.5,'#ff9395','none')+P('M'+(x-5)+' '+(y+2)+'l2 -4m4 4l2 -4','none','#ffdad7',1.6)
+  })+[
+    P('M-5 111L0 115L5 111Z',ink,ink,2)+P('M-11 116Q-6 126 0 116Q6 126 11 116','none',ink,3.2),
+    P('M-18 107Q0 115 18 107Q0 140 -18 107Z','#ff7394',ink,3.4),
+    E(0,116,6,4,'#633e52','none')+P('M-9 121Q0 130 9 121','none',ink,3),
+    P('M-24 96Q0 113 25 96','none',ink,4)+pair(()=>C(6,86,2,d,'none'))
+   ][j]);
+ }
+ return '<svg aria-hidden="true" viewBox="'+(icon?(girl?'-85 0 170 150':'-91 6 182 160'):'-120 -6 240 236')+'"><g stroke-linejoin="round" stroke-linecap="round">'+body+group('translate(1 0)',head,'bob')+'</g></svg>';
+}
+function emblem(ctx,k,r,t,c,g){
+ const circle=(x,y,rad,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill()};
+ const star=(rad,color)=>{
+   ctx.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,s=rad*(i%2?.48:1);ctx.lineTo(s*Math.cos(a),s*Math.sin(a))}
+   ctx.closePath();ctx.fillStyle=color;ctx.fill()
+ };
+ ctx.save();ctx.rotate(t*.006);ctx.scale(r,r);
+ const ring=(count,draw)=>{for(let j=0;j<count;j++){ctx.rotate(Math.PI*2/count);ctx.save();draw();ctx.restore()}};
+ if(k===4){
+  ring(5,()=>{ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-.73,-.56,-.29,-1.08,0,-.76);ctx.bezierCurveTo(.29,-1.08,.73,-.56,0,0);ctx.fillStyle='#fff1ff';ctx.fill()});circle(0,0,.23,'#ffcb31')
+ }else if(k===5){
+  circle(0,0,.82,g);circle(.27,-.14,.71,'#543dba');star(.52,'#fff')
+ }else if(k===6){
+  ring(10,()=>{ctx.beginPath();ctx.moveTo(-.13,-.54);ctx.lineTo(.11,-1);ctx.lineTo(.17,-.54);ctx.fillStyle=g;ctx.fill()});circle(0,0,.54,'#fff5a4')
+ }else if(k===7){
+  ring(3,()=>{ctx.beginPath();ctx.arc(.1,.12,.68,-2,1.5);ctx.strokeStyle=g;ctx.lineWidth=.18;ctx.stroke()});circle(0,0,.28,'#fff')
+ }else if(k===8){
+  circle(0,0,.88,'#fff3c9');circle(0,0,.8,'#ff9817');ring(8,()=>{ctx.fillStyle='#fff7cb';ctx.fillRect(-.035,0,.07,.75)})
+ }else if(k===9){
+  ring(4,()=>{circle(.62,.37,.31,'#c2fdff');circle(.62,.37,.25,'#b689fa');circle(.56,.25,.085,'#fff')})
+ }else if(k===10){
+  star(.86,g);star(.44,'#fff');ring(5,()=>{ctx.translate(.6,.83);star(.25,g)})
+ }else if(k===11){
+  ring(4,()=>{ctx.beginPath();ctx.ellipse(0,-.44,.27,.49,.42,0,Math.PI*2);ctx.fillStyle=g;ctx.fill()});circle(0,0,.19,'white')
+ }
+ ctx.restore()
+}
+
+</script><script>
+const $=id=>document.getElementById(id),both=fn=>[0,1].forEach(fn);
+const sides=['紅方','藍方'],hero=[4,8],arena=$('arena'),canvas=$('fx'),ctx=canvas.getContext('2d');
+const damage=20;
+let maxHP=300,hp=[maxHP,maxHP],state='select',sound=true,ac,pool=[],log=[],players=[],shots=[],limit=0;
+let paused=false,elapsed=0,last=performance.now(),endTime=Infinity;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function audio(on){
+ if(!sound)return;
+ try{
+ if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+ if(ac.state==='suspended')ac.resume();
+ let notes={tap:[520],start:[392,523,784],fire:[720,580,380],hit:[155,76],miss:[260,180],end:[392,494,587,784]}[on];
+ notes.forEach((freq,i)=>{
+ const t=ac.currentTime+i*(on==='end'?.13:.074),osc=ac.createOscillator(),v=ac.createGain();
+ osc.type=on==='hit'?'triangle':'sine';osc.frequency.value=freq;osc.frequency.exponentialRampToValueAtTime(freq*(on==='hit'?.4:1.03),t+.14);
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.115,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+.25);
+ osc.connect(v);v.connect(ac.destination);osc.start(t);osc.stop(t+.29)
+ })
+ }catch(e){}
+}
+function speaker(){
+ $('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(sound?'M16 8Q20 12 16 16M19 5Q26 12 19 19':'M16 9L22 15M22 9L16 15')+'"/></svg>';
+ $('sound').setAttribute('aria-pressed',sound);$('sound').title=sound?'關閉音效':'開啟音效'
+}
+$('sound').onclick=()=>{sound=!sound;speaker();audio('tap')};speaker();
+if(!document.fullscreenEnabled&&!document.documentElement.webkitRequestFullscreen)$('expand').hidden=true;
+$('expand').onclick=async()=>{try{
+ if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ else await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)
+ }catch(e){$('expand').hidden=true}};
+$('landscape').innerHTML=valley();
+$('fighters').innerHTML=many(2,i=>'<div class="actor p'+i+'" id="actor'+i+'"></div>');
+$('bars').innerHTML=many(2,i=>`<div class="hud p${i}"><div class="avatar" id="av${i}"></div><div class="meter"><div class="row"><span id="name${i}"></span><small id="hp${i}"></small></div><div class="track"><div class="fill" id="fill${i}"></div></div></div></div>`);
+const remembered=[[0,4,8],[1,5,8]];
+$('teams').innerHTML=many(2,i=>`<section class="team p${i}" aria-label="${sides[i]}選擇角色">
+ <div class="label"><span class="tag">${i+1}P</span>
+ <div class="groups" role="group" aria-label="${sides[i]}角色組別">${many(castGroups.length,j=>`<button id="group${i}${j}" aria-label="${sides[i]}${castGroups[j]}">${castGroups[j]}</button>`)}</div>
+ <small id="skill${i}"></small></div>
+ <div class="choices">${many(characters.length,k=>`<button class="pick" aria-label="${sides[i]}選${characters[k][0]}" id="pick${i}-${k}" style="--tint:${characters[k][2]}50">${pet(k,true)}${characters[k][0]}</button>`)}</div></section>`);
+$('panels').innerHTML=many(2,i=>`<section class="team p${i}"><div class="label"><span class="tag">${i+1}P</span><span id="player${i}"></span><span class="streak" id="streak${i}"></span><small id="status${i}"></small><span class="time" id="timer${i}"></span></div><div class="q" id="q${i}"></div><div class="answers" id="answers${i}"></div><div class="foot"><span id="unit${i}"></span><span id="note${i}" aria-live="polite"></span></div></section>`);
+function health(){both(i=>{$('hp'+i).textContent=hp[i]+' / '+maxHP;$('fill'+i).style.width=hp[i]*100/maxHP+'%'})}
+function choose(i,k){
+ hero[i]=k;
+ $('actor'+i).innerHTML='<div class="sprite">'+pet(k)+'</div>';
+ $('actor'+i).style.setProperty('--color',characters[k][2]);
+ $('av'+i).innerHTML=pet(k,true);
+ $('name'+i).innerHTML='<b>'+(i+1)+'P</b> '+characters[k][0];
+ $('player'+i).textContent=characters[k][0];
+ $('skill'+i).textContent=characters[k][1];
+ const tab=Math.floor(k/4);
+ remembered[i][tab]=k;
+ castGroups.forEach((_,j)=>$('group'+i+j).setAttribute('aria-pressed',j===tab));
+ characters.forEach((_,j)=>{
+  let btn=$('pick'+i+'-'+j);
+  btn.hidden=Math.floor(j/4)!==tab;
+  btn.setAttribute('aria-pressed',j===k)
+ })
+}
+both(i=>{
+ choose(i,hero[i]);
+ castGroups.forEach((_,j)=>$('group'+i+j).onclick=()=>{choose(i,remembered[i][j]);audio('tap')});
+ characters.forEach((_,k)=>$('pick'+i+'-'+k).onclick=()=>{choose(i,k);audio('tap')})
+});
+function chapters(){
+ const n=+$('book').value,b=n<0?bank:bank.filter(x=>x.book===n);
+ $('chapter').replaceChildren(new Option('所有章節（'+b.length+' 題）',''));
+ for(let title of new Set(b.map(x=>x.unit)))$('chapter').add(new Option(title,title));
+}
+$('book').onchange=chapters;chapters();
+function clearScene(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ both(i=>$('actor'+i).classList.remove('cast','hit','ko'));
+ $('announce').textContent=''
+}
+function view(play){
+ $('game').classList.toggle('playing',play);
+ $('pause').hidden=!play;$('help').hidden=play;$('selectScreen').hidden=play;$('battle').hidden=!play;
+ $('centerTitle').textContent=play?'':'雙人即時對決';paused=false;arena.classList.remove('frozen');clearScene();hp=[maxHP,maxHP];health()
+}
+function menu(){state='select';view(false)}
+function shuffle(values){let a=values.slice();for(let j=a.length-1;j>0;j--){let i=Math.floor(Math.random()*(j+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){
+ const n=+$('book').value,title=$('chapter').value;
+ pool=bank.filter(x=>(n<0||x.book===n)&&(!title||x.unit===title));
+ limit=+$('duration').value*1000;
+ log=[];shots=[];elapsed=0;endTime=Infinity;last=performance.now();state='live';
+ players=[0,1].map(()=>({q:null,deck:[],count:0,hits:0,streak:0,best:0,ready:true,deadline:Infinity}));
+ view(true);audio('start');
+ both(i=>{$('note'+i).className='';$('note'+i).textContent='答對即攻擊，連續作答！';next(i)});
+ clock()
+}
+function clock(){
+ const s=Math.floor(elapsed/1000),text=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ if($('centerTitle').textContent!==text)$('centerTitle').textContent=text;
+ both(i=>{
+ const p=players[i],timer=$('timer'+i);
+ const sec=Math.ceil(Math.max(0,p.deadline-elapsed)/1000);
+ const label=limit&&p.ready?sec+' 秒':'';
+ if(timer.textContent!==label){timer.textContent=label;timer.classList.toggle('low',sec<=5)}
+ })
+}
+// Each side draws without replacement. A new question never blocks the other player.
+function next(i){
+ const p=players[i];
+ if(!p.deck.length)p.deck=shuffle(pool);
+ const pick=p.deck.findIndex(x=>x!==p.q&&x!==players[1-i].q);
+ const idx=pick>=0?pick:p.deck.findIndex(x=>x!==p.q);
+ const q=p.q=p.deck.splice(Math.max(0,idx),1)[0];
+ p.ready=true;p.deadline=limit?elapsed+limit:Infinity;
+ $('status'+i).textContent='第 '+(p.count+1)+' 題';
+ $('streak'+i).textContent=p.streak>=2?p.streak+' 連擊':'';
+ $('q'+i).textContent=q.q;
+ $('unit'+i).textContent=q.unit;
+ const box=$('answers'+i);box.replaceChildren();
+ shuffle([0,1,2,3]).forEach((option,j)=>{
+ const b=document.createElement('button'),label='ABCD'[j];b.innerHTML='<b>'+label+'</b><span>'+q.a[option]+'</span>';
+ b.setAttribute('aria-label',sides[i]+' '+label+' '+q.a[option]);b.dataset.option=option;
+ if(q.a[option].length>9)b.className='long';
+ function lock(){
+   if(state!=='live'||paused||!p.ready||!b.isConnected)return;
+   tick(performance.now());
+   if(state==='live'&&p.ready&&b.isConnected)submit(i,option)
+ }
+ b.addEventListener('pointerup',e=>{
+   if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('button')===b){e.preventDefault();lock()}
+ });
+ b.onclick=lock;box.append(b)
+ })
+}
+function playMotion(i,name){
+ const actor=$('actor'+i);
+ actor.classList.remove('cast','hit');void actor.offsetWidth;actor.classList.add(name)
+}
+function submit(i,option){
+ const p=players[i],q=p.q,good=option===0;
+ p.ready=false;p.count++;
+ p.streak=good?p.streak+1:0;p.best=Math.max(p.streak,p.best);
+ log.push({i,q,option,num:p.count});
+ // The next question can be answered while this shot is still flying.
+ p.deadline=elapsed+(good?300:1500);
+ $('timer'+i).textContent='';
+ $('status'+i).textContent=good?'命中！':option===null?'時間到':'答錯了';
+ $('streak'+i).textContent=p.streak>=2?p.streak+' 連擊':'';
+ $('note'+i).textContent=good?'命中 '+(p.hits+1)+' 次　·　對方 −20 HP':(option===null?'超時':'答錯')+'　正解為「'+q.a[0]+'」';
+ $('note'+i).className=good?'success':'wrong';
+ for(const b of $('answers'+i).children){
+   b.disabled=true;
+   const v=+b.dataset.option;
+   if(v===0){b.classList.add('yes');b.firstChild.textContent='✓'}
+   else if(v===option){b.classList.add('no');b.firstChild.textContent='×'}
+ }
+ if(good){
+   p.hits++;shots.push({i,start:elapsed,landed:false});playMotion(i,'cast');audio('fire');
+   if(p.hits*damage>=maxHP){
+     // Only touches already in the same display frame may share the final hit.
+     endTime=Math.min(endTime,elapsed+16)
+   }
+ }else audio('miss')
+}
+function disableBoard(){
+ both(i=>{for(const b of $('answers'+i).children)b.disabled=true});
+}
+function knockOut(){
+ state='over';disableBoard();$('pause').hidden=true;
+ both(i=>{if(!hp[i])$('actor'+i).classList.add('ko')});
+ $('announce').textContent=hp[0]===hp[1]?'平手！':(hp[0]?'1P':'2P')+' 勝出！';
+ audio('end')
+}
+function tick(now){
+ if(paused||state==='select'||state==='results')return;
+ elapsed+=Math.max(0,now-last);last=Math.max(now,last);
+ if(state==='live'&&elapsed>=endTime){state='finishing';disableBoard()}
+ for(const shot of shots){
+   if(shot.landed||elapsed-shot.start<420)continue;
+   shot.landed=true;const target=1-shot.i;
+   hp[target]=Math.max(0,hp[target]-damage);
+   playMotion(target,'hit');audio('hit');health();
+ }
+ if(shots.length){
+   shots=shots.filter(shot=>elapsed-shot.start<1120);
+   if(!reduce)drawFx()
+ }
+ if(state==='finishing'&&elapsed>=endTime+420)knockOut();
+ if(state==='over'&&elapsed>=endTime+1710){state='results';results();return}
+ if(state!=='live')return;
+ if(endTime===Infinity)both(i=>{
+   const p=players[i];
+   if(elapsed<p.deadline)return;
+   if(!p.ready)next(i);
+   else if(limit)submit(i,null)
+ });
+ clock()
+}
+function update(now){tick(now);requestAnimationFrame(update)}
+$('fight').onclick=start;
+function drawFx(){
+ const w=arena.clientWidth,h=arena.clientHeight,ratio=Math.min(2,devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+ let size=Math.min(w*.04,h*.128);
+ shots.forEach(({i,start})=>{
+ const t=elapsed-start;
+ let k=hero[i],c=characters[k][2],g=characters[k][3],p=Math.max(0,Math.min(1,(t-65)/355)),x=w*(.31+.45*p),y=h*(.61-.14*Math.sin(p*Math.PI));
+ ctx.save();if(i){ctx.translate(w,0);ctx.scale(-1,1)}
+ function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,Math.max(r,.1),0,2*Math.PI);ctx.fill()}
+ function line(points,width,color){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();points.forEach(([u,v])=>ctx.lineTo(u,v));ctx.stroke()}
+ ctx.shadowColor=c;ctx.shadowBlur=16;
+ if(t<420){
+ if(k===2){
+ let points=Array.from({length:15},(_,j)=>[w*.31+(x-w*.31)*j/14,j===14?y:y+Math.sin(j*33+t*.034)*size*.72]);
+ line(points,size*.35,c);line(points,size*.105,'white')
+ }
+ for(let j=34;j>=0;j--){
+ let a=j/34,b=Math.max(0,p-a*.44),cx=w*(.31+.45*b),cy=h*(.61-.14*Math.sin(b*Math.PI))+Math.sin(j*.7+t*.02)*size*a*.6;
+ ctx.globalAlpha=1-a;dot(cx,cy,size*(1-a)*.86,c);
+ if(k===0)dot(cx,cy,size*(1-a)*.58,g)
+ }
+ ctx.globalAlpha=1;
+ for(let j=0;j<11;j++){
+ let a=j*.571+t*.011,r=size*(1+Math.sin(j*4+t*.01)*.33);
+ ctx.save();ctx.translate(x+Math.cos(a)*r,y+Math.sin(a)*r);ctx.rotate(a);
+ if(k===1||k===3){
+ ctx.beginPath();ctx.moveTo(-size*.5,0);ctx.quadraticCurveTo(0,-size*.42,size*.47,0);ctx.quadraticCurveTo(0,size*.21,-size*.5,0);ctx.fillStyle=g;ctx.fill()
+ }else dot(0,0,size*.11,g);
+ ctx.restore()
+ }
+ dot(x,y,size*.6,g);dot(x,y,size*.4,'white');
+ if(k>=4){ctx.save();ctx.translate(x,y);emblem(ctx,k,size,t,c,g);ctx.restore()}
+ }else{
+ let a=(t-420)/700;
+ ctx.globalAlpha=Math.min(1,(1-a)*2);ctx.strokeStyle=g;ctx.lineWidth=size*(1-a)*.15;
+ ctx.beginPath();ctx.arc(x,y,size*(1.3+a*2.5),0,Math.PI*2);ctx.stroke();
+ for(let j=0;j<28;j++){
+ let u=j*2.4,r=size*(.4+Math.sqrt(a)*(1.7+j%5*.59)),dx=Math.cos(u),dy=Math.sin(u);
+ line([[x+r*dx,y+r*dy],[x+r*dx*1.25,y+r*dy*1.25]],size*.12*(1-a),j%3?g:'white')
+ }
+ if(k>=4&&a<.6){ctx.save();ctx.globalAlpha=1-a/.6;ctx.translate(x,y);emblem(ctx,k,size*(1+a*2),t,c,g);ctx.restore()}
+ ctx.translate(x,h*(.53-a*.23));if(i)ctx.scale(-1,1);
+ ctx.font='italic 1000 '+size*1.6+'px system-ui';ctx.lineWidth=7;ctx.textAlign='center';ctx.strokeStyle='#371434';ctx.strokeText('−20',0,0);ctx.fillStyle='#fff39e';ctx.fillText('−20',0,0)
+ }
+ ctx.restore()
+ })
+}
+function resume(){paused=false;arena.classList.remove('frozen');last=performance.now()}
+function modal(title,body,actions,cancel=resume){
+ paused=true;arena.classList.add('frozen');let m=$('modal');$('dialogBody').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+body;
+ $('actions').replaceChildren();actions.forEach(([txt,action,gold])=>{let b=document.createElement('button');b.textContent=txt;if(gold)b.className='gold';b.onclick=()=>{m.close();action()};$('actions').append(b)});
+ m.oncancel=e=>{e.preventDefault();m.close();cancel()};m.showModal();m.scrollTop=0
+}
+$('help').onclick=()=>modal('即時對決怎麼玩？','<p>① 兩人在同一畫面各自點選「元素獸」「少女隊」或「萌動物」，再選角色。所有角色攻擊力相同。</p><p>② 兩邊各自出題、獨立計時。答對立即出招，每次扣對方 20 點血。攻擊飛行時已可繼續答題，連擊不會增加傷害。</p><p>③ 答錯或超時會顯示正解，1.5 秒後自動換題，對方仍可繼續進攻。</p><p>④ 先把對方血量打到零就勝出，兩人同時打出最後一擊則平手。賽後可重溫錯題。</p>',[['知道了',resume,true]]);
+function pause(){
+ if(paused||state!=='live')return;
+ tick(performance.now());if(state!=='live')return;
+ modal('對戰暫停','<p>雙方的計時和攻擊都已暫停。回到選角會結束本局。</p>',[['回到選角',menu],['繼續對戰',resume,true]])
+}
+$('pause').onclick=pause;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function results(){
+ const win=hp[0]===hp[1]?'雙方平手':sides[hp[0]?0:1]+'勝出！';
+ const stats=many(2,i=>'<div class="result p'+i+'">'+pet(hero[i],true)+sides[i]+' · '+characters[hero[i]][0]+'<span>答對 '+players[i].hits+' / '+players[i].count+' 題<br>最高連擊 '+players[i].best+' 次</span></div>');
+ modal(win,stats,[[log.some(r=>r.option!==0)?'重溫錯題':'重溫題目',review],['回到選角',menu],['再戰一局',start,true]],menu)
+}
+function review(){
+ const errors=log.filter(r=>r.option!==0);
+ const content=(errors.length?errors:log).map(({i,q,num,option})=>'<div class="item"><small>'+sides[i]+'　第 '+num+' 題　·　'+q.unit+'</small><br>'+q.q+'<p>正解　'+q.a[0]+'</p><small>作答　'+(option===null?'未作答':q.a[option])+'</small><p>'+q.why+'</p></div>').join('');
+ modal(errors.length?'重溫錯題':'重溫題目',content,[['返回戰績',results,true]],results)
+}
+$('life').onchange=()=>{maxHP=+$('life').value;hp=[maxHP,maxHP];health()};
+menu();requestAnimationFrame(update);
+
+</script>
+</body></html>
