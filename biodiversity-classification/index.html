@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<!-- Public edition: student name, class, and seat number have been removed. -->
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="dark" />
+  <title>生態特搜隊：分類大師</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: 'Outfit', 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #070b14;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* 嚴格圖層互斥控制 */
+    .exclusive-view {
+      display: none !important;
+    }
+    .exclusive-view.is-active {
+      display: flex !important;
+    }
+
+    /* 與遊戲開始頁面一致的校園實景柔和模糊效果 */
+    .campus-otome-blur {
+      filter: blur(4px) brightness(0.88) saturate(1.08);
+      transform: scale(1.05);
+    }
+
+    /* 櫻花花瓣飄落 Canvas 物理層 */
+    .sakura-canvas-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* SVG 精靈球扭蛋容器（100% 鎖定純白色不被手機深色模式反轉） */
+    .svg-pokeball-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 10px rgba(239, 68, 68, 0.45));
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+    .svg-pokeball-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* 投擲飛行的上紅下白扭蛋 */
+    .thrown-gashapon {
+      position: fixed;
+      width: 40px;
+      height: 40px;
+      z-index: 9995;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1) rotate(0deg);
+      filter: drop-shadow(0 6px 16px rgba(56, 189, 248, 0.75));
+    }
+
+    /* 掃描光束與命中特效 */
+    @keyframes scanBeamMove {
+      0%, 100% { top: 8%; opacity: 0.25; }
+      50% { top: 78%; opacity: 0.85; }
+    }
+    .scanner-laser-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #22d3ee, #ffffff, #22d3ee, transparent);
+      box-shadow: 0 0 12px #00f3ff;
+      pointer-events: none;
+      z-index: 12;
+      animation: scanBeamMove 2.8s ease-in-out infinite;
+    }
+
+    @keyframes targetHitSuccess {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); border-color: #34d399; transform: scale(1); }
+      45% { box-shadow: 0 0 0 12px rgba(52, 211, 153, 0.2), 0 0 32px rgba(16, 185, 129, 0.75); border-color: #6ee7b7; transform: scale(1.02); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); border-color: rgba(34, 211, 238, 0.5); transform: scale(1); }
+    }
+    .target-hit-success {
+      animation: targetHitSuccess 0.55s ease-out;
+    }
+
+    @keyframes targetHitError {
+      0%, 100% { transform: translateX(0); border-color: rgba(34, 211, 238, 0.5); }
+      20% { transform: translateX(-6px); border-color: #fb7185; box-shadow: 0 0 24px rgba(244, 63, 94, 0.65); }
+      40% { transform: translateX(6px); border-color: #fb7185; }
+      60% { transform: translateX(-4px); border-color: #fb7185; }
+      80% { transform: translateX(4px); border-color: #fb7185; }
+    }
+    .target-hit-error {
+      animation: targetHitError 0.45s ease-in-out;
+    }
+
+    /* Q 版校服主角與過場動畫 */
+    @keyframes chibiIdleBreath {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-4px) scaleY(1.015); }
+    }
+    @keyframes chibiWalk15x {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes armSwingL {
+      0%, 100% { transform: rotate(-15deg); }
+      50% { transform: rotate(15deg); }
+    }
+    @keyframes armSwingR {
+      0%, 100% { transform: rotate(15deg); }
+      50% { transform: rotate(-15deg); }
+    }
+    @keyframes ahogeBounce {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(8deg); }
+    }
+
+    .chibi-idle .chibi-body-group { animation: chibiIdleBreath 2.3s infinite ease-in-out; }
+    .chibi-walk .chibi-body-group { animation: chibiWalk15x 0.32s infinite ease-in-out; }
+    .chibi-walk .arm-left { transform-origin: 42px 67px; animation: armSwingL 0.32s infinite ease-in-out; }
+    .chibi-walk .arm-right { transform-origin: 78px 67px; animation: armSwingR 0.32s infinite ease-in-out; }
+    .chibi-walk .leg-left { transform-origin: 51px 97px; animation: armSwingR 0.32s infinite ease-in-out; }
+    .chibi-walk .leg-right { transform-origin: 69px 97px; animation: armSwingL 0.32s infinite ease-in-out; }
+    .chibi-ahoge { transform-origin: 60px 16px; animation: ahogeBounce 0.95s infinite ease-in-out; }
+
+    @keyframes orbBobbing {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-9px) scale(1.05); }
+    }
+    @keyframes orbBurstOpen {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+      45% { transform: scale(1.28) rotate(-14deg); opacity: 1; filter: brightness(1.7); }
+      75% { transform: scale(1.4) rotate(14deg); opacity: 0.95; filter: brightness(2.2); }
+      100% { transform: scale(0.05) rotate(360deg); opacity: 0; }
+    }
+    .orb-bobbing { animation: orbBobbing 1.2s infinite ease-in-out; }
+    .orb-bursting { animation: orbBurstOpen 0.45s forwards ease-in; }
+
+    @keyframes optionShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .option-wrong-shake {
+      animation: optionShake 0.35s ease-in-out;
+      border-color: #fb7185 !important;
+      background-color: rgba(136, 19, 55, 0.5) !important;
+    }
+    .option-wrong-disabled {
+      opacity: 0.58;
+      border-color: rgba(244, 63, 94, 0.45) !important;
+      background-color: rgba(76, 5, 25, 0.4) !important;
+      pointer-events: none;
+    }
+
+    /* 生物圖片旋轉漩渦變小吸入掀蓋扭蛋中 */
+    @keyframes vortexSuckIntoBall {
+      0% {
+        transform: translateY(-10px) scale(1) rotate(0deg);
+        opacity: 1;
+        filter: brightness(1);
+      }
+      45% {
+        transform: translateY(28px) scale(0.62) rotate(360deg);
+        opacity: 0.95;
+        filter: brightness(1.6) drop-shadow(0 0 22px #00f3ff);
+      }
+      100% {
+        transform: translateY(82px) scale(0.03) rotate(900deg);
+        opacity: 0;
+        filter: brightness(2.4);
+      }
+    }
+    .vortex-suck-anim {
+      animation: vortexSuckIntoBall 1.15s forwards cubic-bezier(0.55, 0.055, 0.675, 0.19);
+    }
+
+    /* 單次強力左右搖晃（執行 3 次） */
+    @keyframes ballShakeLeft {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-15px, 0) rotate(-20deg); }
+      40% { transform: translate(12px, 0) rotate(15deg); }
+      60% { transform: translate(-8px, 0) rotate(-10deg); }
+      80% { transform: translate(5px, 0) rotate(5deg); }
+    }
+    .animate-shake {
+      animation: ballShakeLeft 0.6s ease-in-out;
+    }
+
+    /* 金卡與恭喜闖關面板：由小到大彈性彈出 */
+    @keyframes victoryPanelPop {
+      0% {
+        transform: scale(0.16) translateY(36px);
+        opacity: 0;
+      }
+      60% {
+        transform: scale(1.06) translateY(-6px);
+        opacity: 1;
+      }
+      82% {
+        transform: scale(0.98) translateY(2px);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+      }
+    }
+    @keyframes victoryTitleZoom {
+      0% {
+        transform: scale(0.25);
+        opacity: 0;
+      }
+      65% {
+        transform: scale(1.14);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    .victory-pop-card {
+      animation: victoryPanelPop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .victory-pop-title {
+      display: inline-block;
+      animation: victoryTitleZoom 0.68s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
+    }
+
+    /* 雷射炫彩金邊收藏卡 */
+    .glass-card-gold {
+      background: rgba(18, 26, 48, 0.94);
+      backdrop-filter: blur(14px);
+    }
+    .holo-foil {
+      position: relative;
+      overflow: hidden;
+    }
+    .holo-foil::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 20%,
+        rgba(255, 0, 128, 0.24) 35%,
+        rgba(0, 243, 255, 0.34) 50%,
+        rgba(255, 204, 0, 0.28) 65%,
+        transparent 80%
+      );
+      background-size: 300% 300%;
+      mix-blend-mode: color-dodge;
+      opacity: 0.85;
+      pointer-events: none;
+      animation: holoShift 6s ease infinite;
+    }
+    @keyframes holoShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       VIEW 1: 全螢幕乙遊首頁 (#intro-splash)
+  ========================================================== -->
+  <section id="intro-splash" class="exclusive-view is-active relative min-h-screen w-full flex-col justify-between p-4 sm:p-7 overflow-hidden bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-50">
+    <img
+      src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1400&q=85"
+      alt="日系晴空校園實景"
+      class="campus-otome-blur absolute inset-0 w-full h-full object-cover z-0"
+    />
+    <div class="absolute inset-0 bg-gradient-to-b from-sky-900/25 via-slate-900/15 to-slate-950/70 z-0 pointer-events-none"></div>
+
+    <!-- 首頁櫻花飄落至草地的專屬物理畫布 -->
+    <canvas class="sakura-canvas-layer"></canvas>
+
+    <header class="relative z-10 max-w-lg w-full mx-auto pt-2 sm:pt-4 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-white text-slate-900 text-xs font-extrabold tracking-wider shadow-md mb-3">
+        <span>🔬 OXFORD SCIENCE F.1 • CH.2</span>
+      </div>
+
+      <div class="bg-slate-900/55 backdrop-blur-xl border border-white/50 rounded-3xl px-5 py-4 shadow-[0_12px_36px_rgba(15,23,42,0.3)]">
+        <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight drop-shadow-[0_2px_10px_rgba(15,23,42,0.6)]">
+          生態特搜隊：<span class="text-amber-300">分類大師</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-white font-bold mt-1.5 drop-shadow-[0_1px_5px_rgba(15,23,42,0.6)]">
+          牛津中一科學 Ch.2 • 答對 2 題即可捕獲！
+        </p>
+      </div>
+    </header>
+
+    <div class="relative z-10 flex-1 flex flex-col items-center justify-end pb-2 sm:pb-4">
+      <div class="flex flex-col items-center">
+        <!-- 2.2 頭身日系 Q 版黃金比例主角 -->
+        <svg viewBox="0 0 120 156" class="w-44 h-56 sm:w-52 sm:h-64 chibi-idle drop-shadow-[0_16px_22px_rgba(15,23,42,0.45)]">
+          <g class="chibi-body-group">
+            <path d="M60 15 C38 15, 31 31, 33 55 C34 62, 41 65, 47 64 L73 64 C79 65, 86 62, 87 55 C89 31, 82 15, 60 15 Z" fill="#3d1e0d"/>
+            <path class="chibi-ahoge" d="M59 16 Q64 5 72 10 Q66 12 62 17 Z" fill="#4a2511"/>
+
+            <g class="arm-left">
+              <g transform="rotate(11 41 67)">
+                <rect x="36" y="67" width="8.5" height="22" rx="4.25" fill="#fed7aa"/>
+                <path d="M35.5 65.5 L45 65.5 L45.5 76 L35 76 Z" fill="#facc15"/>
+                <rect x="35" y="73.5" width="10.5" height="3" rx="1.2" fill="#1e3a8a"/>
+              </g>
+            </g>
+
+            <g class="arm-right">
+              <g transform="rotate(-11 79 67)">
+                <rect x="75.5" y="67" width="8.5" height="22" rx="4.25" fill="#fed7aa"/>
+                <path d="M75 65.5 L84.5 65.5 L85 76 L74.5 76 Z" fill="#facc15"/>
+                <rect x="74.5" y="73.5" width="10.5" height="3" rx="1.2" fill="#1e3a8a"/>
+              </g>
+            </g>
+
+            <g class="leg-left">
+              <rect x="45" y="96" width="12.5" height="39" rx="4.5" fill="#1e3a8a"/>
+              <line x1="47.2" y1="98" x2="47.2" y2="133" stroke="#facc15" stroke-width="1.6"/>
+              <line x1="49.8" y1="98" x2="49.8" y2="133" stroke="#facc15" stroke-width="1.6"/>
+              <rect x="42.5" y="133" width="16.5" height="8.5" rx="4.25" fill="#f8fafc"/>
+              <line x1="43.5" y1="138.5" x2="58" y2="138.5" stroke="#94a3b8" stroke-width="1.4"/>
+            </g>
+
+            <g class="leg-right">
+              <rect x="62.5" y="96" width="12.5" height="39" rx="4.5" fill="#1e3a8a"/>
+              <line x1="70.2" y1="98" x2="70.2" y2="133" stroke="#facc15" stroke-width="1.6"/>
+              <line x1="72.8" y1="98" x2="72.8" y2="133" stroke="#facc15" stroke-width="1.6"/>
+              <rect x="61" y="133" width="16.5" height="8.5" rx="4.25" fill="#f8fafc"/>
+              <line x1="62" y1="138.5" x2="76.5" y2="138.5" stroke="#94a3b8" stroke-width="1.4"/>
+            </g>
+
+            <path d="M44 64 Q60 62 76 64 L78 97 Q60 99 42 97 Z" fill="#facc15"/>
+            <path d="M51 64 L60 75 L69 64" fill="none" stroke="#1e3a8a" stroke-width="3.4" stroke-linejoin="round"/>
+
+            <rect x="55.5" y="59" width="9" height="7" rx="3.5" fill="#fdba74"/>
+            <circle cx="38.5" cy="46" r="3.8" fill="#fdba74"/>
+            <circle cx="81.5" cy="46" r="3.8" fill="#fdba74"/>
+
+            <circle cx="60" cy="44" r="20.5" fill="#fed7aa"/>
+
+            <path d="M60 17 C43 17, 36 29, 37 47 C38 42, 41 37, 45 36 L47 41 L51 35 L56 41 L60 35 L64 41 L69 35 L73 41 L75 36 C79 37, 82 42, 83 47 C84 29, 77 17, 60 17 Z" fill="#4a2511"/>
+            <path d="M37 37 C36 47, 38 56, 43 60 C41 53, 41 45, 43 38 Z" fill="#4a2511"/>
+            <path d="M83 37 C84 47, 82 56, 77 60 C79 53, 79 45, 77 38 Z" fill="#4a2511"/>
+            <path d="M47 26 Q60 22 73 26" stroke="#78350f" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+
+            <circle cx="51" cy="47" r="3.1" fill="#1e293b"/>
+            <circle cx="69" cy="47" r="3.1" fill="#1e293b"/>
+            <circle cx="50" cy="45.8" r="1.15" fill="#ffffff"/>
+            <circle cx="68" cy="45.8" r="1.15" fill="#ffffff"/>
+            <ellipse cx="44.5" cy="51.5" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.6"/>
+            <ellipse cx="75.5" cy="51.5" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.6"/>
+            <path d="M55.5 53.5 Q60 57.8 64.5 53.5" stroke="#9a3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <div class="w-24 h-3 rounded-full bg-slate-950/35 blur-[2px] -mt-2"></div>
+      </div>
+    </div>
+
+    <footer class="relative z-10 max-w-lg w-full mx-auto bg-slate-900/82 backdrop-blur-xl border border-white/50 rounded-3xl p-4 sm:p-5 shadow-[0_16px_45px_rgba(15,23,42,0.5)]">
+      <div class="flex items-center justify-between mb-2">
+        <span class="px-3.5 py-1 rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 text-slate-950 font-black text-xs shadow">
+          特搜實習生
+        </span>
+        <span class="text-xs font-bold text-rose-200">🔀 隨機路線 • 4 大唯美生態場景</span>
+      </div>
+
+      <p class="text-sm sm:text-base text-white font-medium leading-relaxed mb-4">
+        「晴空下的校園微風好溫柔呀！一起出發去尋找上紅下白的生態扭蛋，答對 2 題就能收集金邊生物圖鑑卡啦♪」
+      </p>
+
+      <button id="btn-start-mission" class="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 hover:from-amber-300 hover:to-rose-300 text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-amber-500/35 active:scale-95 transition-all cursor-pointer">
+        ✨ 開始校園生態探索
+      </button>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       VIEW 2: 乙遊 1.5 倍速探索過場 (#story-walk-overlay)
+  ========================================================== -->
+  <section id="story-walk-overlay" class="exclusive-view relative min-h-screen w-full flex-col justify-between p-4 sm:p-6 overflow-hidden bg-gradient-to-b from-sky-900 via-slate-900 to-indigo-950">
+    <img
+      id="story-bg-photo"
+      src=""
+      alt="唯美生態探索場景"
+      class="absolute inset-0 w-full h-full object-cover z-0 transition-opacity duration-500"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-slate-950/40 z-0 pointer-events-none"></div>
+
+    <div class="relative z-10 flex items-center justify-between max-w-xl w-full mx-auto pt-1">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/40 shadow-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span id="story-station-badge" class="text-xs sm:text-sm font-black text-white tracking-wide">第 1 站 • 蔚藍海岸海灣觀景台</span>
+      </div>
+      <div class="px-3 py-1 rounded-full bg-amber-400/30 backdrop-blur-md border border-amber-300/60 text-amber-100 text-xs font-extrabold shadow">
+        🏃 探索速度 1.5x
+      </div>
+    </div>
+
+    <div class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-xl w-full mx-auto my-2">
+      <div class="relative w-full h-64 sm:h-72 flex items-end justify-between px-4 sm:px-10 pb-6">
+        <div class="absolute bottom-4 left-4 right-4 h-2.5 rounded-full bg-gradient-to-r from-white/10 via-amber-200/45 to-white/10 blur-[1px]"></div>
+
+        <div id="chibi-actor" class="relative z-20 flex flex-col items-center" style="transform: translateX(-14px);">
+          <div id="chibi-alert-bubble" class="opacity-0 scale-75 transition-all duration-300 mb-1 px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg whitespace-nowrap">
+            ！發現生態扭蛋！
+          </div>
+
+          <svg id="chibi-character-svg" viewBox="0 0 120 156" class="w-28 h-36 sm:w-32 sm:h-40 chibi-walk drop-shadow-[0_12px_16px_rgba(0,0,0,0.45)]">
+            <g class="chibi-body-group">
+              <path d="M60 15 C38 15, 31 31, 33 55 C34 62, 41 65, 47 64 L73 64 C79 65, 86 62, 87 55 C89 31, 82 15, 60 15 Z" fill="#3d1e0d"/>
+              <path class="chibi-ahoge" d="M59 16 Q64 5 72 10 Q66 12 62 17 Z" fill="#4a2511"/>
+
+              <g class="arm-left">
+                <g transform="rotate(11 41 67)">
+                  <rect x="36" y="67" width="8.5" height="22" rx="4.25" fill="#fed7aa"/>
+                  <path d="M35.5 65.5 L45 65.5 L45.5 76 L35 76 Z" fill="#facc15"/>
+                  <rect x="35" y="73.5" width="10.5" height="3" rx="1.2" fill="#1e3a8a"/>
+                </g>
+              </g>
+
+              <g class="arm-right">
+                <g transform="rotate(-11 79 67)">
+                  <rect x="75.5" y="67" width="8.5" height="22" rx="4.25" fill="#fed7aa"/>
+                  <path d="M75 65.5 L84.5 65.5 L85 76 L74.5 76 Z" fill="#facc15"/>
+                  <rect x="74.5" y="73.5" width="10.5" height="3" rx="1.2" fill="#1e3a8a"/>
+                </g>
+              </g>
+
+              <g class="leg-left">
+                <rect x="45" y="96" width="12.5" height="39" rx="4.5" fill="#1e3a8a"/>
+                <line x1="47.2" y1="98" x2="47.2" y2="133" stroke="#facc15" stroke-width="1.6"/>
+                <line x1="49.8" y1="98" x2="49.8" y2="133" stroke="#facc15" stroke-width="1.6"/>
+                <rect x="42.5" y="133" width="16.5" height="8.5" rx="4.25" fill="#f8fafc"/>
+                <line x1="43.5" y1="138.5" x2="58" y2="138.5" stroke="#94a3b8" stroke-width="1.4"/>
+              </g>
+
+              <g class="leg-right">
+                <rect x="62.5" y="96" width="12.5" height="39" rx="4.5" fill="#1e3a8a"/>
+                <line x1="70.2" y1="98" x2="70.2" y2="133" stroke="#facc15" stroke-width="1.6"/>
+                <line x1="72.8" y1="98" x2="72.8" y2="133" stroke="#facc15" stroke-width="1.6"/>
+                <rect x="61" y="133" width="16.5" height="8.5" rx="4.25" fill="#f8fafc"/>
+                <line x1="62" y1="138.5" x2="76.5" y2="138.5" stroke="#94a3b8" stroke-width="1.4"/>
+              </g>
+
+              <path d="M44 64 Q60 62 76 64 L78 97 Q60 99 42 97 Z" fill="#facc15"/>
+              <path d="M51 64 L60 75 L69 64" fill="none" stroke="#1e3a8a" stroke-width="3.4" stroke-linejoin="round"/>
+
+              <rect x="55.5" y="59" width="9" height="7" rx="3.5" fill="#fdba74"/>
+              <circle cx="38.5" cy="46" r="3.8" fill="#fdba74"/>
+              <circle cx="81.5" cy="46" r="3.8" fill="#fdba74"/>
+
+              <circle cx="60" cy="44" r="20.5" fill="#fed7aa"/>
+
+              <path d="M60 17 C43 17, 36 29, 37 47 C38 42, 41 37, 45 36 L47 41 L51 35 L56 41 L60 35 L64 41 L69 35 L73 41 L75 36 C79 37, 82 42, 83 47 C84 29, 77 17, 60 17 Z" fill="#4a2511"/>
+              <path d="M37 37 C36 47, 38 56, 43 60 C41 53, 41 45, 43 38 Z" fill="#4a2511"/>
+              <path d="M83 37 C84 47, 82 56, 77 60 C79 53, 79 45, 77 38 Z" fill="#4a2511"/>
+              <path d="M47 26 Q60 22 73 26" stroke="#78350f" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+
+              <circle cx="51" cy="47" r="3.1" fill="#1e293b"/>
+              <circle cx="69" cy="47" r="3.1" fill="#1e293b"/>
+              <circle cx="50" cy="45.8" r="1.15" fill="#ffffff"/>
+              <circle cx="68" cy="45.8" r="1.15" fill="#ffffff"/>
+              <ellipse cx="44.5" cy="51.5" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.6"/>
+              <ellipse cx="75.5" cy="51.5" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.6"/>
+              <path d="M55.5 53.5 Q60 57.8 64.5 53.5" stroke="#9a3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 探索發現的真實 SVG 上紅下白扭蛋 -->
+        <div id="gacha-orb" class="relative z-20 flex flex-col items-center orb-bobbing cursor-pointer">
+          <div class="mb-2 px-3 py-0.5 rounded-full bg-white/95 text-slate-900 text-[11px] font-black shadow">
+            神秘生態扭蛋
+          </div>
+          <div class="svg-pokeball-wrap w-[84px] h-[84px]">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="46" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+              <path d="M 4 50 A 46 46 0 0 1 96 50 Z" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+              <ellipse cx="34" cy="24" rx="12" ry="6" transform="rotate(-25 34 24)" fill="#ffffff" opacity="0.75"/>
+              <rect x="4" y="45" width="92" height="10" fill="#0f172a"/>
+              <circle cx="50" cy="50" r="15" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+              <circle cx="50" cy="50" r="7" fill="#38bdf8"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="relative z-10 max-w-xl w-full mx-auto bg-slate-900/82 backdrop-blur-xl border border-white/45 rounded-3xl p-4 sm:p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="px-3 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">
+          特搜實習生
+        </span>
+        <span id="story-step-counter" class="text-xs font-bold text-cyan-200">探索進度 1 / 4</span>
+      </div>
+      <p id="story-text-box" class="text-sm sm:text-base text-white font-medium leading-relaxed min-h-[48px]">
+        「沿著蔚藍海岸海灣觀景台漫步，柔和海風吹拂下好像有什麼正在閃閃發光……」
+      </p>
+      <div class="mt-3 flex justify-end">
+        <button id="btn-trigger-gacha" class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg active:scale-95 transition-transform cursor-pointer">
+          ✨ 打開扭蛋開始挑戰！
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: 主答題介面 (#quiz-workspace)
+  ========================================================== -->
+  <div id="quiz-workspace" class="exclusive-view relative min-h-screen w-full flex-col justify-between overflow-hidden bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-50">
+    <!-- 與首頁相同的校園實景圖片背景 -->
+    <img
+      src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1400&q=85"
+      alt="日系晴空校園實景"
+      class="campus-otome-blur fixed inset-0 w-full h-full object-cover z-0 pointer-events-none"
+    />
+    <div class="fixed inset-0 bg-gradient-to-b from-sky-900/30 via-slate-900/35 to-slate-950/65 z-0 pointer-events-none"></div>
+
+    <header class="relative z-10 w-full max-w-2xl mx-auto px-4 pt-3 pb-2 flex items-center justify-between border-b border-white/25">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center shadow-lg">
+          <span class="text-lg">🛡️</span>
+        </div>
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-white leading-tight drop-shadow-[0_1px_6px_rgba(15,23,42,0.85)]">生態特搜隊 • 輕鬆特訓</h2>
+          <p class="text-[11px] text-white/90 font-semibold drop-shadow-[0_1px_4px_rgba(15,23,42,0.85)]">答對 2 題即可捕獲！（3 動物 + 1 植物）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <span id="hud-progress" class="px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/25 text-xs font-bold text-cyan-300 shadow">🎯 1/4</span>
+        <span id="hud-points" class="px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/25 text-xs font-bold text-amber-300 shadow">⭐ 0</span>
+        <span id="hud-streak" class="px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/25 text-xs font-bold text-rose-300 shadow">🔥 0</span>
+        <button id="btn-reshuffle" title="隨機路線重來" class="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 backdrop-blur-md border border-white/25 text-emerald-300 text-xs font-bold active:scale-95 cursor-pointer shadow">
+          🔀
+        </button>
+        <button id="btn-sound" title="音效開關" class="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 backdrop-blur-md border border-white/25 text-cyan-300 text-xs font-bold active:scale-95 cursor-pointer shadow">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <main class="relative z-10 flex-1 w-full max-w-2xl mx-auto px-4 py-3 flex flex-col gap-3 justify-between">
+      <section id="specimen-drop-zone" class="bg-slate-900/82 backdrop-blur-xl border-2 border-cyan-400/50 rounded-3xl p-3.5 sm:p-4 shadow-xl transition-all duration-200 relative">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span id="scan-target-id" class="font-mono font-bold text-cyan-300">● TARGET_ID: BIO-004</span>
+          <span id="scan-temp-badge" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-[11px]">變溫</span>
+        </div>
+
+        <div id="specimen-photo-box" class="relative w-full h-44 sm:h-52 rounded-2xl bg-slate-950 border border-slate-700/80 overflow-hidden flex items-center justify-center mb-2.5 transition-all duration-300">
+          <!-- 掃描雷射光線 -->
+          <div class="scanner-laser-line"></div>
+
+          <!-- 階段核對通過浮動徽章 -->
+          <div id="stage-pass-toast" class="hidden absolute top-3 inset-x-4 z-30 flex justify-center pointer-events-none">
+            <span id="stage-pass-toast-text" class="px-3.5 py-1 rounded-full bg-emerald-500/95 text-slate-950 font-black text-xs shadow-[0_0_20px_rgba(16,185,129,0.85)]">
+              ✅ 第 1/2 題答對！
+            </span>
+          </div>
+
+          <div class="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-cyan-400 rounded-tl-md z-10"></div>
+          <div class="pointer-events-none absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-cyan-400 rounded-tr-md z-10"></div>
+          <div class="pointer-events-none absolute bottom-11 left-2 w-4 h-4 border-b-2 border-l-2 border-cyan-400 rounded-bl-md z-10"></div>
+          <div class="pointer-events-none absolute bottom-11 right-2 w-4 h-4 border-b-2 border-r-2 border-cyan-400 rounded-br-md z-10"></div>
+
+          <img
+            id="scan-specimen-photo"
+            src=""
+            alt="生物真實照片"
+            class="w-full h-full object-contain transition-transform duration-300"
+          />
+
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent px-3.5 py-2.5 flex items-center justify-between z-20">
+            <span id="scan-specimen-name" class="text-sm sm:text-base font-black text-white">太平洋章魚</span>
+            <span id="scan-stage-tag" class="px-2.5 py-0.5 rounded-lg bg-amber-400/25 border border-amber-400/45 text-amber-300 text-xs font-bold">第 1/2 題</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-3">
+          <div class="text-xs font-bold text-cyan-300 mb-1.5 flex items-center gap-1.5">
+            <span>🔬 特徵提示：</span>
+          </div>
+          <ul id="scan-clues-list" class="space-y-1 text-xs sm:text-sm text-slate-200">
+          </ul>
+        </div>
+      </section>
+
+      <section class="bg-slate-900/85 backdrop-blur-xl border border-white/25 rounded-3xl p-4 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span id="quiz-stage-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-bold">
+            📚 第 1/2 題：分類組別
+          </span>
+          <span id="quiz-feedback-msg" class="text-xs font-bold text-rose-400 opacity-0 transition-opacity duration-200">
+            ❌ 再試試看，看下方提示！
+          </span>
+        </div>
+
+        <h3 id="quiz-question-text" class="text-sm sm:text-base font-black text-white leading-snug mb-1.5">
+          太平洋章魚屬於哪一類？
+        </h3>
+        <p class="text-[11px] sm:text-xs text-cyan-300 font-medium mb-3">
+          🎯 點擊正確答案，發射扭蛋捕捉！
+        </p>
+
+        <div id="quiz-options-container" class="space-y-2.5">
+        </div>
+
+        <!-- 考點提示橫幅（答錯時顯示） -->
+        <div id="quiz-hint-banner" class="hidden mt-3 p-3 rounded-2xl bg-amber-950/65 border border-amber-400/45 text-amber-200 text-xs leading-relaxed flex items-start gap-2.5">
+          <span class="text-base leading-none mt-0.5">💡</span>
+          <div>
+            <span class="font-extrabold text-amber-300 block mb-0.5">小提示：</span>
+            <p id="quiz-hint-text">請仔細看生物的特徵！</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="relative z-10 w-full max-w-2xl mx-auto px-4 py-2 text-center text-[11px] text-white/90 font-medium drop-shadow-[0_1px_4px_rgba(15,23,42,0.85)]">
+      生態特搜隊：分類大師 • 牛津中一科學 (Oxford Science F.1)
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VIEW 4: 掀蓋式渦流吸入扭蛋 + 3次校準搖晃 + 雷射金卡 (#capture-cutscene)
+  ========================================================== -->
+  <section id="capture-cutscene" class="exclusive-view fixed inset-0 z-50 bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-50 flex-col items-center justify-center p-4 overflow-y-auto">
+    <!-- 與遊戲開始頁面相同的校園實景背景 -->
+    <img
+      src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1400&q=85"
+      alt="日系晴空校園實景"
+      class="campus-otome-blur fixed inset-0 w-full h-full object-cover z-0 pointer-events-none"
+    />
+    <div class="fixed inset-0 bg-gradient-to-b from-sky-900/35 via-slate-900/45 to-slate-950/75 z-0 pointer-events-none"></div>
+
+    <!-- 校對與金卡頁面專屬物理櫻花飄落畫布 -->
+    <canvas class="sakura-canvas-layer"></canvas>
+
+    <canvas id="cutscene-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-[2]"></canvas>
+
+    <!-- 子階段 A：掀蓋上紅下白扭蛋 + 生物圖片旋轉漩渦縮小吸入 + 蓋緊蓋子 + 搖晃 3 次 -->
+    <div id="cutscene-ball-phase" class="relative z-10 text-center space-y-4 max-w-lg w-full px-6 py-7 rounded-3xl bg-slate-900/72 backdrop-blur-xl border border-white/30 shadow-2xl flex flex-col items-center">
+      <div id="cutscene-status-badge" class="inline-block px-5 py-2 rounded-full bg-cyan-950/85 border border-cyan-400 text-cyan-300 text-xs sm:text-sm font-black tracking-widest uppercase shadow-[0_0_25px_rgba(0,243,255,0.4)] animate-pulse">
+        ⚡ <span id="cutscene-status-text">量子吸力光束啟動中</span>
+      </div>
+
+      <div class="relative w-72 h-72 flex items-center justify-center my-1">
+        <!-- 上方旋轉漩渦變小吸入扭蛋的生物圖片 -->
+        <img
+          id="cutscene-inhale-img"
+          src=""
+          alt="吸入目標"
+          class="relative z-20 w-36 h-36 rounded-2xl object-contain bg-slate-900/80 border-2 border-cyan-300 shadow-[0_0_28px_rgba(0,243,255,0.75)] -mt-20"
+        />
+
+        <!-- 真實 SVG 可掀蓋上紅下白大扭蛋 -->
+        <div id="cutscene-pokeball" class="absolute bottom-2 w-32 h-32 sm:w-36 sm:h-36 transition-all duration-500 transform scale-100 z-10">
+          <div class="absolute inset-0 rounded-full bg-cyan-400/25 blur-xl"></div>
+          <svg id="ball-bottom" viewBox="0 0 100 100" class="absolute inset-0 w-full h-full transition-transform duration-300 origin-top z-10 pointer-events-none">
+            <path d="M 4 50 A 46 46 0 0 0 96 50 Z" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+          </svg>
+          <svg id="ball-top" viewBox="0 0 100 100" class="absolute inset-0 w-full h-full transition-transform duration-300 origin-bottom z-20 pointer-events-none">
+            <path d="M 4 50 A 46 46 0 0 1 96 50 Z" fill="#ef4444" stroke="#0f172a" stroke-width="5"/>
+            <ellipse cx="34" cy="24" rx="12" ry="6" transform="rotate(-25 34 24)" fill="#ffffff" opacity="0.75"/>
+          </svg>
+          <svg id="ball-center-latch" viewBox="0 0 100 100" class="absolute inset-0 w-full h-full z-30 pointer-events-none">
+            <rect x="4" y="45" width="92" height="10" fill="#0f172a"/>
+            <circle cx="50" cy="50" r="15" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+            <circle cx="50" cy="50" r="7" fill="#38bdf8"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="w-64 mx-auto bg-slate-900 rounded-full h-3 border border-slate-700 overflow-hidden p-0.5">
+        <div id="cutscene-progress" class="h-full bg-gradient-to-r from-cyan-400 via-teal-300 to-amber-400 rounded-full w-0 transition-all duration-300"></div>
+      </div>
+
+      <p id="cutscene-subtext" class="text-xs text-slate-200 font-mono">
+        正在吸入扭蛋內部...
+      </p>
+    </div>
+
+    <!-- 子階段 B：由小到大彈性彈出的 3D 傾斜雷射金邊收藏卡 (SPECIMEN CARD) -->
+    <div id="cutscene-card-phase" class="hidden relative z-10 max-w-md w-full glass-card-gold rounded-3xl border-4 border-amber-400 shadow-[0_0_55px_rgba(255,204,0,0.4)] overflow-hidden transition-transform duration-200 holo-foil my-4">
+      <div class="bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 px-5 py-3 text-slate-950 flex items-center justify-between font-black">
+        <div class="flex items-center gap-2">
+          <span>🏅</span>
+          <span class="tracking-widest uppercase text-xs sm:text-sm">收服成功 • 特搜生物卡</span>
+        </div>
+        <span id="dex-card-id" class="text-[10px] sm:text-xs px-2.5 py-0.5 bg-slate-950 text-amber-300 rounded-full font-mono">SPECIMEN CARD</span>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="relative rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-950 shadow-2xl group">
+          <img
+            id="dex-card-photo"
+            src=""
+            alt="Captured Specimen Photo"
+            class="w-full h-52 sm:h-56 object-contain bg-slate-950 transform group-hover:scale-105 transition-transform duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-85 pointer-events-none"></div>
+
+          <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-full border border-amber-400/50 text-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-lg">
+            <span>🧬</span>
+            <span id="dex-card-group">綱目類別</span>
+          </div>
+
+          <div class="absolute bottom-3 left-3 right-3 text-white text-left">
+            <span id="dex-card-sci" class="text-xs font-mono text-cyan-300 block italic">Scientific Name</span>
+            <h3 id="dex-card-name" class="text-xl sm:text-2xl font-black tracking-wide text-amber-200 drop-shadow-md">生物俗名</h3>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/92 p-4 rounded-2xl border border-slate-700/80 space-y-3 text-xs text-left">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="font-extrabold text-amber-400 flex items-center gap-1.5">
+              <span>📘</span> 重點小筆記
+            </span>
+            <span class="text-slate-400 font-mono">Ch.2 生物多樣性</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-slate-300">
+            <div class="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+              <span class="text-slate-400 block text-[10px] uppercase mb-0.5">棲息地</span>
+              <span id="dex-card-habitat" class="font-bold text-slate-100">珊瑚礁</span>
+            </div>
+            <div class="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+              <span class="text-slate-400 block text-[10px] uppercase mb-0.5">類型</span>
+              <span id="dex-card-temp" class="font-bold text-amber-300">變溫 / 恆溫</span>
+            </div>
+          </div>
+
+          <div class="bg-amber-950/45 p-3 rounded-xl border border-amber-500/35 text-amber-200 leading-relaxed">
+            <span class="font-bold block text-[11px] text-amber-300 mb-0.5">💡 記憶重點：</span>
+            <p id="dex-card-adaptation">切記此類別具備的特徵！</p>
+          </div>
+        </div>
+
+        <button id="btn-continue-journey" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,204,0,0.45)] cursor-pointer">
+          繼續走入下一個探索場景 →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 5: 4 關全破徽章牆 (#victory-screen)
+  ========================================================== -->
+  <section id="victory-screen" class="exclusive-view relative min-h-screen w-full flex-col items-center justify-center p-4 sm:p-6 overflow-hidden bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-50">
+    <!-- 與遊戲開始頁面相同的校園實景背景 -->
+    <img
+      src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1400&q=85"
+      alt="日系晴空校園實景"
+      class="campus-otome-blur fixed inset-0 w-full h-full object-cover z-0 pointer-events-none"
+    />
+    <div class="fixed inset-0 bg-gradient-to-b from-sky-900/30 via-slate-900/40 to-slate-950/75 z-0 pointer-events-none"></div>
+    <!-- 通關專屬高飽和絢麗煙花畫布 -->
+    <canvas id="victory-fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
+
+    <div id="victory-card-panel" class="relative z-10 max-w-lg w-full bg-slate-900/86 backdrop-blur-xl border-4 border-amber-400 rounded-3xl p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.35)]">
+      <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-extrabold mb-3">
+        🏆 ALL 4 SPECIMENS COLLECTED
+      </div>
+      <div>
+        <h2 id="victory-main-title" class="text-2xl sm:text-3xl font-black text-white mb-1">🎉 恭喜你成功闖關！</h2>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300 mb-4">
+        你已完成全部四大唯美生態場景探索，集齊所有金色生物圖鑑卡！
+      </p>
+
+      <div class="bg-slate-950/90 border border-amber-500/30 rounded-2xl py-3 px-4 mb-5 flex items-center justify-around">
+        <div>
+          <div class="text-[11px] text-slate-400">特搜總積分</div>
+          <div id="victory-score-val" class="text-2xl font-black text-amber-300">800</div>
+        </div>
+        <div class="h-8 w-px bg-slate-800"></div>
+        <div>
+          <div class="text-[11px] text-slate-400">圖鑑收服率</div>
+          <div class="text-2xl font-black text-emerald-400">4 / 4 (100%)</div>
+        </div>
+      </div>
+
+      <div id="victory-badge-wall" class="grid grid-cols-2 gap-3 mb-6 text-left">
+      </div>
+
+      <button id="btn-play-again" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-slate-950 font-black text-base shadow-lg shadow-amber-500/35 active:scale-95 transition-transform cursor-pointer">
+        🔄 隨機路線再玩一次
+      </button>
+    </div>
+  </section>
+
+  <script>
+    // 1. 符合真實物理微風的櫻花花瓣飄落系統
+    (function initRealisticSakura() {
+      const canvases = document.querySelectorAll('.sakura-canvas-layer');
+      if (!canvases.length) return;
+
+      const PETAL_COLORS = [
+        ['#fff1f2', '#fbcfe8'],
+        ['#ffe4e6', '#fda4af'],
+        ['#ffffff', '#fecdd3']
+      ];
+
+      function createPetal(w, h, initialStagger) {
+        const colors = PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)];
+        const grassY = h * (0.83 + Math.random() * 0.11);
+        return {
+          x: Math.random() * w,
+          y: initialStagger ? (-12 - Math.random() * (h * 0.65)) : (-12 - Math.random() * 60),
+          size: 7.5 + Math.random() * 4.5,
+          vy: 0.72 + Math.random() * 0.55,
+          swayAmp: 20 + Math.random() * 24,
+          swayFreq: 0.016 + Math.random() * 0.014,
+          swayPhase: Math.random() * Math.PI * 2,
+          windDrift: (Math.random() - 0.45) * 0.22,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.035,
+          flipPhase: Math.random() * Math.PI * 2,
+          flipSpeed: 0.025 + Math.random() * 0.025,
+          grassY: grassY,
+          landed: false,
+          landAlpha: 0.94,
+          c1: colors[0],
+          c2: colors[1]
+        };
+      }
+
+      function drawSakuraShape(ctx, p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+
+        const scaleY = p.landed ? 0.52 : (0.45 + Math.abs(Math.cos(p.flipPhase)) * 0.55);
+        ctx.scale(1, scaleY);
+
+        const s = p.size;
+        const grad = ctx.createLinearGradient(-s, -s, s, s);
+        grad.addColorStop(0, p.c1);
+        grad.addColorStop(1, p.c2);
+
+        ctx.beginPath();
+        ctx.moveTo(0, s);
+        ctx.bezierCurveTo(-s * 1.15, s * 0.35, -s * 1.05, -s * 0.85, -s * 0.25, -s);
+        ctx.lineTo(0, -s * 0.72);
+        ctx.lineTo(s * 0.25, -s);
+        ctx.bezierCurveTo(s * 1.05, -s * 0.85, s * 1.15, s * 0.35, 0, s);
+        ctx.closePath();
+
+        ctx.fillStyle = grad;
+        ctx.globalAlpha = p.landed ? p.landAlpha : 0.92;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const systems = Array.from(canvases).map(canvas => {
+        const ctx = canvas.getContext('2d');
+        const w = window.innerWidth || 390;
+        const h = window.innerHeight || 844;
+        canvas.width = w;
+        canvas.height = h;
+        const petals = Array.from({ length: 34 }, () => createPetal(w, h, true));
+        return { canvas, ctx, petals };
+      });
+
+      window.addEventListener('resize', () => {
+        systems.forEach(sys => {
+          sys.canvas.width = window.innerWidth;
+          sys.canvas.height = window.innerHeight;
+        });
+      });
+
+      let lastTime = performance.now();
+      function animateSakura(now) {
+        const dt = Math.min((now - lastTime) / 16.667, 2.2);
+        lastTime = now;
+
+        systems.forEach(sys => {
+          const { canvas, ctx, petals } = sys;
+          const parent = canvas.parentElement;
+          if (!parent || !parent.classList.contains('is-active')) return;
+
+          if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+          }
+
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          for (let i = 0; i < petals.length; i++) {
+            const p = petals[i];
+            if (!p.landed) {
+              p.swayPhase += p.swayFreq * dt;
+              p.flipPhase += p.flipSpeed * dt;
+              p.rot += p.rotSpeed * dt;
+              p.y += p.vy * dt;
+              p.x += (Math.cos(p.swayPhase) * (p.swayAmp * p.swayFreq) + p.windDrift) * dt;
+
+              if (p.x < -20) p.x = w + 20;
+              if (p.x > w + 20) p.x = -20;
+
+              if (p.y >= p.grassY) {
+                p.y = p.grassY;
+                p.landed = true;
+              }
+            } else {
+              p.landAlpha -= 0.0055 * dt;
+              if (p.landAlpha <= 0) {
+                petals[i] = createPetal(w, h, false);
+              }
+            }
+            drawSakuraShape(ctx, p);
+          }
+        });
+
+        requestAnimationFrame(animateSakura);
+      }
+
+      requestAnimationFrame(animateSakura);
+    })();
+
+    // 2. 4 個物種精簡題庫（每關只需答對 2 題、文字簡短易懂）
+    const SPECIES_BANK = [
+      {
+        id: "BIO-004",
+        commonName: "太平洋章魚",
+        scientificName: "Enteroctopus dofleini",
+        tempTag: "變溫動物",
+        group: "軟體動物 (Molluscs)",
+        habitat: "深海與珊瑚礁",
+        adaptation: "章魚身體柔軟無骨，用鰓呼吸，屬於軟體動物！",
+        photoUrl: "https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?auto=format&fit=crop&w=900&q=85",
+        fallbackUrls: [
+          "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/800px-Octopus2.jpg"
+        ],
+        sceneName: "蔚藍海岸海灣觀景台",
+        sceneBgUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=85",
+        sceneBgFallback: "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1400&q=85",
+        walkDialogue: "「沿著蔚藍海岸漫步，海風吹拂下好像有東西在發光……」",
+        foundDialogue: "「呀！發現一顆上紅下白的扭蛋！快打開看看裡面的海洋生物！」",
+        clues: [
+          "身體柔軟、沒有骨頭",
+          "用鰓在水下呼吸"
+        ],
+        stages: [
+          {
+            stageTitle: "📚 第 1/2 題：生物分類",
+            prompt: "章魚屬於哪一類生物？",
+            correct: "軟體動物",
+            hint: "章魚身體軟軟的，沒有脊柱或硬殼。",
+            options: ["軟體動物", "魚類", "甲殼類"]
+          },
+          {
+            stageTitle: "📚 第 2/2 題：呼吸方式",
+            prompt: "章魚靠什麼在水下呼吸？",
+            correct: "鰓",
+            hint: "章魚終生住在水裡，不需要浮上水面換氣。",
+            options: ["鰓", "肺", "皮膚"]
+          }
+        ]
+      },
+      {
+        id: "BIO-012",
+        commonName: "樽鼻海豚",
+        scientificName: "Tursiops truncatus",
+        tempTag: "恆溫動物",
+        group: "哺乳類 (Mammals)",
+        habitat: "溫暖海洋",
+        adaptation: "海豚用肺呼吸、胎生並餵奶，是哺乳類不是魚類！",
+        photoUrl: "https://images.unsplash.com/photo-1570481662006-a3a1374699e8?auto=format&fit=crop&w=900&q=85",
+        fallbackUrls: [
+          "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Tursiops_truncatus_01.jpg/800px-Tursiops_truncatus_01.jpg",
+          "https://images.unsplash.com/photo-1607153333859-c59884cea5b6?auto=format&fit=crop&w=900&q=85"
+        ],
+        sceneName: "陽光海岸生態棧橋",
+        sceneBgUrl: "https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1400&q=85",
+        sceneBgFallback: "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1400&q=85",
+        walkDialogue: "「踏上陽光海岸棧橋，清澈的海面波光粼粼……」",
+        foundDialogue: "「看那邊！棧橋盡頭有顆神秘扭蛋，快打開解鎖海洋夥伴吧！」",
+        clues: [
+          "胎生並用乳汁哺育寶寶",
+          "必須浮出水面用肺呼吸"
+        ],
+        stages: [
+          {
+            stageTitle: "📚 第 1/2 題：生物分類",
+            prompt: "海豚屬於哪一類脊椎動物？",
+            correct: "哺乳類",
+            hint: "海豚會生寶寶並餵奶，是水生哺乳類喔！",
+            options: ["哺乳類", "魚類", "兩棲類"]
+          },
+          {
+            stageTitle: "📚 第 2/2 題：呼吸方式",
+            prompt: "海豚靠什麼器官呼吸？",
+            correct: "肺",
+            hint: "海豚頭頂的噴氣孔連著肺部，要浮上水面換氣。",
+            options: ["肺", "鰓", "鱗片"]
+          }
+        ]
+      },
+      {
+        id: "BIO-019",
+        commonName: "倉鴞（貓頭鷹）",
+        scientificName: "Tyto alba",
+        tempTag: "恆溫動物",
+        group: "鳥類 (Birds)",
+        habitat: "森林與樹洞",
+        adaptation: "貓頭鷹全身有羽毛、有喙且生硬殼蛋，是鳥類！",
+        photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Tyto_alba_-British_Wildlife_Centre%2C_Surrey%2C_England-8a_%281%29.jpg/800px-Tyto_alba_-British_Wildlife_Centre%2C_Surrey%2C_England-8a_%281%29.jpg",
+        fallbackUrls: [
+          "https://images.unsplash.com/photo-1543549790-8b5f4a028cfb?auto=format&fit=crop&w=900&q=85"
+        ],
+        sceneName: "暮色暖陽森林秘境小徑",
+        sceneBgUrl: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1400&q=85",
+        sceneBgFallback: "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1400&q=85",
+        walkDialogue: "「走進森林秘境小徑，樹梢傳來輕柔的振翅聲……」",
+        foundDialogue: "「苔蘚旁躺著一顆發光的扭蛋！快打開看看是哪位森林夥伴！」",
+        clues: [
+          "全身覆蓋羽毛、有喙無牙",
+          "產下硬殼蛋"
+        ],
+        stages: [
+          {
+            stageTitle: "📚 第 1/2 題：生物分類",
+            prompt: "貓頭鷹屬於哪一類動物？",
+            correct: "鳥類",
+            hint: "身上長滿「羽毛」就是鳥類最明顯的特徵。",
+            options: ["鳥類", "哺乳類", "爬行類"]
+          },
+          {
+            stageTitle: "📚 第 2/2 題：繁殖方式",
+            prompt: "貓頭鷹如何繁殖後代？",
+            correct: "產硬殼卵",
+            hint: "鳥類都是卵生，蛋殼硬硬的可以保護寶寶。",
+            options: ["產硬殼卵", "胎生", "孢子繁殖"]
+          }
+        ]
+      },
+      {
+        id: "BIO-027",
+        commonName: "向日葵",
+        scientificName: "Helianthus annuus",
+        tempTag: "有花植物",
+        group: "有花植物 (Flowering Plants)",
+        habitat: "陽光充足的花田",
+        adaptation: "向日葵會開花結果並產生種子，屬於有花植物！",
+        photoUrl: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=900&q=85",
+        fallbackUrls: [
+          "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Sunflower_sky_backdrop.jpg/800px-Sunflower_sky_backdrop.jpg"
+        ],
+        sceneName: "藍天白雲向日葵花田遠景",
+        sceneBgUrl: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=85",
+        sceneBgFallback: "https://images.unsplash.com/photo-1470509037663-253afd7f0f51?auto=format&fit=crop&w=1400&q=85",
+        walkDialogue: "「漫步在金黃色花田小徑，微風輕輕搖曳，真是太美了……」",
+        foundDialogue: "「花田旁發現一顆神秘扭蛋！快打開看看是哪款植物吧！」",
+        clues: [
+          "有根、莖、葉，會開花結果",
+          "能進行光合作用"
+        ],
+        stages: [
+          {
+            stageTitle: "📚 第 1/2 題：植物分類",
+            prompt: "向日葵屬於哪一類植物？",
+            correct: "有花植物",
+            hint: "它會開出大大的黃色花朵，並結出種子。",
+            options: ["有花植物", "蕨類植物", "苔蘚植物"]
+          },
+          {
+            stageTitle: "📚 第 2/2 題：繁殖方式",
+            prompt: "向日葵主要靠什麼繁殖？",
+            correct: "種子",
+            hint: "有花植物會開花、結果，裡面藏著種子。",
+            options: ["種子", "孢子", "分裂"]
+          }
+        ]
+      }
+    ];
+
+    // 3. 遊戲狀態與 Web Audio API 音效合成器
+    let shuffledDeck = [];
+    let speciesIndex = 0;
+    let stageIndex = 0;
+    let totalScore = 0;
+    let currentStreak = 0;
+    let isMuted = false;
+    let inputLocked = false;
+    let walkTimer = null;
+    let victoryFireworksRaf = null;
+    let victoryFireworkSpawner = null;
+
+    let audioCtx = null;
+    function playSfx(type, extra = 1) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'throw') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(820, now + 0.22);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.07);
+          osc.frequency.setValueAtTime(783.99, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (type === 'suction') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.linearRampToValueAtTime(620, now + 1.1);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 1.15);
+          osc.start(now);
+          osc.stop(now + 1.15);
+        } else if (type === 'snap') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.16);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.16);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === 'shake') {
+          osc.type = 'triangle';
+          const freqs = [320, 460, 620];
+          osc.frequency.setValueAtTime(freqs[extra - 1] || 400, now);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(185, now);
+          osc.frequency.linearRampToValueAtTime(95, now + 0.28);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        } else if (type === 'capture') {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.22, now + idx * 0.09);
+            g.gain.linearRampToValueAtTime(0.01, now + idx * 0.09 + 0.35);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.35);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function fisherYatesShuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function setSafePhoto(imgEl, primaryUrl, fallbacks = []) {
+      let idx = 0;
+      imgEl.onerror = function () {
+        if (idx < fallbacks.length) {
+          imgEl.src = fallbacks[idx++];
+        }
+      };
+      imgEl.src = primaryUrl;
+    }
+
+    function cleanupThrownBalls() {
+      document.querySelectorAll('.thrown-gashapon').forEach(el => el.remove());
+    }
+
+    // 4. 嚴格圖層互斥切換器
+    const screens = {
+      'intro-splash': document.getElementById('intro-splash'),
+      'story-walk-overlay': document.getElementById('story-walk-overlay'),
+      'quiz-workspace': document.getElementById('quiz-workspace'),
+      'capture-cutscene': document.getElementById('capture-cutscene'),
+      'victory-screen': document.getElementById('victory-screen')
+    };
+
+    function showScreen(screenId) {
+      cleanupThrownBalls();
+      if (screenId !== 'victory-screen') {
+        stopVictoryFireworks();
+      }
+      Object.keys(screens).forEach(id => {
+        screens[id].classList.remove('is-active');
+      });
+      if (screens[screenId]) {
+        screens[screenId].classList.add('is-active');
+      }
+    }
+
+    // 5. 乙遊 1.5 倍速探索過場
+    function startShuffledExpedition() {
+      clearTimeout(walkTimer);
+      cleanupThrownBalls();
+      shuffledDeck = fisherYatesShuffle(SPECIES_BANK);
+      speciesIndex = 0;
+      stageIndex = 0;
+      totalScore = 0;
+      currentStreak = 0;
+      inputLocked = false;
+      runStoryExploration();
+    }
+
+    function runStoryExploration() {
+      clearTimeout(walkTimer);
+      const sp = shuffledDeck[speciesIndex];
+      showScreen('story-walk-overlay');
+
+      const bgImg = document.getElementById('story-bg-photo');
+      setSafePhoto(bgImg, sp.sceneBgUrl, [sp.sceneBgFallback]);
+
+      document.getElementById('story-station-badge').textContent = `第 ${speciesIndex + 1} 站 • ${sp.sceneName}`;
+      document.getElementById('story-step-counter').textContent = `探索進度 ${speciesIndex + 1} / ${shuffledDeck.length}`;
+      document.getElementById('story-text-box').textContent = sp.walkDialogue;
+
+      const actor = document.getElementById('chibi-actor');
+      const charSvg = document.getElementById('chibi-character-svg');
+      const alertBubble = document.getElementById('chibi-alert-bubble');
+      const orb = document.getElementById('gacha-orb');
+      const triggerBtn = document.getElementById('btn-trigger-gacha');
+
+      actor.style.transition = 'none';
+      actor.style.transform = 'translateX(-14px)';
+      charSvg.classList.add('chibi-walk');
+      alertBubble.classList.add('opacity-0', 'scale-75');
+      alertBubble.classList.remove('opacity-100', 'scale-100');
+      orb.classList.remove('orb-bursting');
+      orb.classList.add('orb-bobbing');
+      triggerBtn.classList.add('hidden');
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          actor.style.transition = 'transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)';
+          actor.style.transform = 'translateX(44px)';
+        });
+      });
+
+      walkTimer = setTimeout(() => {
+        charSvg.classList.remove('chibi-walk');
+        alertBubble.classList.remove('opacity-0', 'scale-75');
+        alertBubble.classList.add('opacity-100', 'scale-100');
+        document.getElementById('story-text-box').textContent = sp.foundDialogue;
+        triggerBtn.classList.remove('hidden');
+        playSfx('correct');
+      }, 1100);
+    }
+
+    function openGachaIntoQuiz() {
+      const orb = document.getElementById('gacha-orb');
+      const triggerBtn = document.getElementById('btn-trigger-gacha');
+      triggerBtn.classList.add('hidden');
+      orb.classList.remove('orb-bobbing');
+      orb.classList.add('orb-bursting');
+      playSfx('correct');
+
+      setTimeout(() => {
+        showScreen('quiz-workspace');
+        renderQuizCard();
+      }, 450);
+    }
+
+    document.getElementById('btn-trigger-gacha').addEventListener('click', openGachaIntoQuiz);
+    document.getElementById('gacha-orb').addEventListener('click', () => {
+      if (!document.getElementById('btn-trigger-gacha').classList.contains('hidden')) {
+        openGachaIntoQuiz();
+      }
+    });
+
+    // 6. 點擊選項發射扭蛋拋物線飛向目標生物
+    const photoBoxEl = document.getElementById('specimen-photo-box');
+    const stagePassToast = document.getElementById('stage-pass-toast');
+    const stagePassToastText = document.getElementById('stage-pass-toast-text');
+    const quizHintBanner = document.getElementById('quiz-hint-banner');
+    const quizHintText = document.getElementById('quiz-hint-text');
+
+    function createGashaponSvgMarkup() {
+      return `
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="#ffffff" stroke="#0f172a" stroke-width="6"/>
+          <path d="M 4 50 A 46 46 0 0 1 96 50 Z" fill="#ef4444" stroke="#0f172a" stroke-width="6"/>
+          <ellipse cx="34" cy="24" rx="12" ry="6" transform="rotate(-25 34 24)" fill="#ffffff" opacity="0.75"/>
+          <rect x="4" y="45" width="92" height="10" fill="#0f172a"/>
+          <circle cx="50" cy="50" r="15" fill="#ffffff" stroke="#0f172a" stroke-width="6"/>
+          <circle cx="50" cy="50" r="7" fill="#38bdf8"/>
+        </svg>
+      `;
+    }
+
+    function launchPokeballThrow(ballIconEl, onImpact) {
+      const startRect = ballIconEl.getBoundingClientRect();
+      const targetRect = photoBoxEl.getBoundingClientRect();
+
+      const startX = startRect.left + startRect.width / 2;
+      const startY = startRect.top + startRect.height / 2;
+      const endX = targetRect.left + targetRect.width / 2;
+      const endY = targetRect.top + targetRect.height / 2;
+
+      const thrownBall = document.createElement('div');
+      thrownBall.className = 'svg-pokeball-wrap thrown-gashapon';
+      thrownBall.innerHTML = createGashaponSvgMarkup();
+      thrownBall.style.left = `${startX}px`;
+      thrownBall.style.top = `${startY}px`;
+      document.body.appendChild(thrownBall);
+
+      ballIconEl.style.opacity = '0.2';
+
+      const duration = 460;
+      const arcLift = Math.min(95, Math.abs(startY - endY) * 0.25 + 45);
+      const startTime = performance.now();
+
+      function animateThrowFrame(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const curX = startX + (endX - startX) * ease;
+        const linearY = startY + (endY - startY) * ease;
+        const arcOffset = -4 * arcLift * t * (1 - t);
+        const curY = linearY + arcOffset;
+
+        const scale = 1 + 0.45 * Math.sin(t * Math.PI * 0.75);
+        const deg = t * 720;
+
+        thrownBall.style.left = `${curX}px`;
+        thrownBall.style.top = `${curY}px`;
+        thrownBall.style.transform = `translate(-50%, -50%) scale(${scale}) rotate(${deg}deg)`;
+
+        if (t < 1) {
+          requestAnimationFrame(animateThrowFrame);
+        } else {
+          thrownBall.remove();
+          ballIconEl.style.opacity = '1';
+          if (onImpact) onImpact();
+        }
+      }
+
+      requestAnimationFrame(animateThrowFrame);
+    }
+
+    function renderQuizCard() {
+      inputLocked = false;
+      cleanupThrownBalls();
+
+      const sp = shuffledDeck[speciesIndex];
+      const st = sp.stages[stageIndex];
+      const totalStages = sp.stages.length;
+
+      document.getElementById('hud-progress').textContent = `🎯 ${speciesIndex + 1}/${shuffledDeck.length}`;
+      document.getElementById('hud-points').textContent = `⭐ ${totalScore}`;
+      document.getElementById('hud-streak').textContent = `🔥 ${currentStreak}`;
+      document.getElementById('scan-target-id').textContent = `● TARGET_ID: ${sp.id}`;
+      document.getElementById('scan-temp-badge').textContent = sp.tempTag;
+
+      const photoImg = document.getElementById('scan-specimen-photo');
+      setSafePhoto(photoImg, sp.photoUrl, sp.fallbackUrls);
+
+      document.getElementById('scan-specimen-name').textContent = sp.commonName;
+      document.getElementById('scan-stage-tag').textContent = `第 ${stageIndex + 1}/${totalStages} 題`;
+
+      document.getElementById('scan-clues-list').innerHTML = sp.clues
+        .map(c => `<li class="flex items-start gap-2"><span class="text-cyan-400 font-bold">›</span><span>${c}</span></li>`)
+        .join('');
+
+      document.getElementById('quiz-stage-pill').textContent = st.stageTitle;
+      document.getElementById('quiz-question-text').textContent = st.prompt;
+
+      stagePassToast.classList.add('hidden');
+      quizHintBanner.classList.add('hidden');
+      document.getElementById('quiz-feedback-msg').style.opacity = '0';
+
+      const container = document.getElementById('quiz-options-container');
+      container.innerHTML = '';
+
+      const randomizedOpts = fisherYatesShuffle(st.options);
+      randomizedOpts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = "option-card group relative w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-950/85 border border-slate-700/80 hover:border-cyan-400/85 hover:bg-slate-900/95 active:scale-[0.98] transition-all duration-200 text-left cursor-pointer overflow-hidden";
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 z-10">
+            <div class="option-ball-icon svg-pokeball-wrap w-[36px] h-[36px] shrink-0 group-hover:rotate-45 group-hover:scale-110">
+              ${createGashaponSvgMarkup()}
+            </div>
+            <span class="text-sm sm:text-base font-bold text-slate-100 group-hover:text-cyan-300 transition-colors leading-snug">
+              ${opt}
+            </span>
+          </div>
+          <span class="text-slate-500 group-hover:text-cyan-400 text-base font-black transition-transform duration-200 transform group-hover:translate-x-1 z-10">
+            ›
+          </span>
+          <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/12 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+        `;
+
+        const ballIcon = btn.querySelector('.option-ball-icon');
+
+        btn.addEventListener('click', () => {
+          if (inputLocked || btn.classList.contains('option-wrong-disabled')) return;
+          inputLocked = true;
+          btn.classList.add('border-cyan-400', 'bg-slate-900');
+          playSfx('throw');
+
+          launchPokeballThrow(ballIcon, () => {
+            evaluateOptionResult(opt, btn);
+          });
+        });
+
+        container.appendChild(btn);
+      });
+    }
+
+    // 7. 命中後判定（答對 2 次直接捕獲！）
+    function evaluateOptionResult(chosenOpt, btnEl) {
+      const sp = shuffledDeck[speciesIndex];
+      const st = sp.stages[stageIndex];
+      const totalStages = sp.stages.length;
+
+      if (chosenOpt === st.correct) {
+        currentStreak++;
+        const earned = 100 + (currentStreak - 1) * 20;
+        totalScore += earned;
+
+        document.getElementById('hud-points').textContent = `⭐ ${totalScore}`;
+        document.getElementById('hud-streak').textContent = `🔥 ${currentStreak}`;
+
+        btnEl.classList.remove('border-cyan-400');
+        btnEl.classList.add('border-emerald-400', 'bg-emerald-950/65');
+        quizHintBanner.classList.add('hidden');
+        document.getElementById('quiz-feedback-msg').style.opacity = '0';
+
+        photoBoxEl.classList.remove('target-hit-success', 'target-hit-error');
+        void photoBoxEl.offsetWidth;
+        photoBoxEl.classList.add('target-hit-success');
+        playSfx('correct');
+
+        if (stageIndex < totalStages - 1) {
+          stagePassToastText.textContent = `✅ 第 ${stageIndex + 1}/${totalStages} 題答對！(+${earned})`;
+          stagePassToast.classList.remove('hidden');
+
+          setTimeout(() => {
+            stageIndex++;
+            renderQuizCard();
+          }, 720);
+        } else {
+          stagePassToastText.textContent = `⚡ 答對兩題！啟動捕獲 (+${earned})`;
+          stagePassToast.classList.remove('hidden');
+
+          setTimeout(() => {
+            runVortexCaptureAndGoldCard(sp);
+          }, 560);
+        }
+      } else {
+        currentStreak = 0;
+        document.getElementById('hud-streak').textContent = `🔥 ${currentStreak}`;
+        playSfx('wrong');
+
+        photoBoxEl.classList.remove('target-hit-success', 'target-hit-error');
+        void photoBoxEl.offsetWidth;
+        photoBoxEl.classList.add('target-hit-error');
+
+        btnEl.classList.remove('border-cyan-400', 'option-wrong-shake');
+        void btnEl.offsetWidth;
+        btnEl.classList.add('option-wrong-shake', 'option-wrong-disabled');
+
+        const msgEl = document.getElementById('quiz-feedback-msg');
+        msgEl.style.opacity = '1';
+
+        quizHintText.textContent = st.hint || sp.adaptation;
+        quizHintBanner.classList.remove('hidden');
+
+        inputLocked = false;
+      }
+    }
+
+    // 8. 掀蓋渦流吸入 -> 蓋緊蓋子 -> 搖晃 3 次 -> 小到大彈出雷射金卡
+    function runVortexCaptureAndGoldCard(sp) {
+      showScreen('capture-cutscene');
+      playSfx('suction');
+
+      const ballPhase = document.getElementById('cutscene-ball-phase');
+      const cardPhase = document.getElementById('cutscene-card-phase');
+      const inhaleImg = document.getElementById('cutscene-inhale-img');
+      const pokeball = document.getElementById('cutscene-pokeball');
+      const ballTop = document.getElementById('ball-top');
+      const statusText = document.getElementById('cutscene-status-text');
+      const subText = document.getElementById('cutscene-subtext');
+      const progressBar = document.getElementById('cutscene-progress');
+
+      const canvas = document.getElementById('cutscene-canvas');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+
+      ballPhase.classList.remove('hidden');
+      cardPhase.classList.add('hidden');
+      cardPhase.classList.remove('victory-pop-card');
+      pokeball.classList.remove('animate-shake');
+      ballTop.style.transform = 'translateY(-22px) rotate(-18deg)';
+      progressBar.style.width = '15%';
+      statusText.textContent = '量子吸力光束發射';
+      subText.textContent = '正在吸入扭蛋內部...';
+
+      setSafePhoto(inhaleImg, sp.photoUrl, sp.fallbackUrls);
+      inhaleImg.style.display = 'block';
+      inhaleImg.classList.remove('vortex-suck-anim');
+      void inhaleImg.offsetWidth;
+      inhaleImg.classList.add('vortex-suck-anim');
+
+      let animId;
+      let progress = 0;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2 + 25;
+      const particles = Array.from({ length: 70 }, () => ({
+        x: (Math.random() - 0.5) * 260 + cx,
+        y: cy - 160 + Math.random() * 80,
+        r: Math.random() * 3.5 + 1.8,
+        speed: Math.random() * 3.8 + 2.8,
+        angle: Math.random() * Math.PI * 2
+      }));
+
+      function renderVortex() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const grad = ctx.createLinearGradient(cx, cy, cx, cy - 190);
+        grad.addColorStop(0, 'rgba(0, 243, 255, 0.75)');
+        grad.addColorStop(0.65, 'rgba(255, 0, 128, 0.28)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, cy);
+        ctx.lineTo(cx + 22, cy);
+        ctx.lineTo(cx + 120, cy - 190);
+        ctx.lineTo(cx - 120, cy - 190);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        particles.forEach(p => {
+          p.y += p.speed;
+          p.angle += 0.18;
+          p.x += (cx - p.x) * 0.06 + Math.sin(p.angle) * 7;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#00f3ff';
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#00f3ff';
+          ctx.fill();
+
+          if (p.y >= cy && progress < 100) {
+            p.y = cy - 160 + Math.random() * 60;
+            p.x = (Math.random() - 0.5) * 220 + cx;
+          }
+        });
+
+        progress += 1.6;
+        progressBar.style.width = `${Math.min(progress, 100)}%`;
+
+        if (progress < 100) {
+          animId = requestAnimationFrame(renderVortex);
+        } else {
+          cancelAnimationFrame(animId);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      renderVortex();
+
+      setTimeout(() => {
+        inhaleImg.style.display = 'none';
+        ballTop.style.transform = 'translateY(0px) rotate(0deg)';
+        playSfx('snap');
+        statusText.textContent = '扭蛋蓋已鎖定...';
+        subText.textContent = '準備確認捕獲！';
+      }, 1150);
+
+      setTimeout(() => {
+        pokeball.classList.add('animate-shake');
+        playSfx('shake', 1);
+        statusText.textContent = '搖晃 1 次...';
+      }, 1550);
+
+      setTimeout(() => {
+        pokeball.classList.remove('animate-shake');
+        void pokeball.offsetWidth;
+        pokeball.classList.add('animate-shake');
+        playSfx('shake', 2);
+        statusText.textContent = '搖晃 2 次...';
+      }, 2250);
+
+      setTimeout(() => {
+        pokeball.classList.remove('animate-shake');
+        void pokeball.offsetWidth;
+        pokeball.classList.add('animate-shake');
+        playSfx('shake', 3);
+        statusText.textContent = '搖晃 3 次...';
+      }, 2950);
+
+      setTimeout(() => {
+        pokeball.classList.remove('animate-shake');
+        playSfx('capture');
+        statusText.textContent = '★ 收服成功！ ★';
+
+        setTimeout(() => {
+          ballPhase.classList.add('hidden');
+          cardPhase.classList.remove('hidden');
+          cardPhase.classList.remove('victory-pop-card');
+          void cardPhase.offsetWidth;
+          cardPhase.classList.add('victory-pop-card');
+
+          document.getElementById('dex-card-id').textContent = sp.id;
+          setSafePhoto(document.getElementById('dex-card-photo'), sp.photoUrl, sp.fallbackUrls);
+          document.getElementById('dex-card-name').textContent = sp.commonName;
+          document.getElementById('dex-card-sci').textContent = sp.scientificName;
+          document.getElementById('dex-card-group').textContent = sp.group;
+          document.getElementById('dex-card-habitat').textContent = sp.habitat;
+          document.getElementById('dex-card-temp').textContent = sp.tempTag;
+          document.getElementById('dex-card-adaptation').textContent = sp.adaptation;
+
+          const contBtn = document.getElementById('btn-continue-journey');
+          if (speciesIndex < shuffledDeck.length - 1) {
+            contBtn.textContent = "繼續走入下一個探索場景 →";
+          } else {
+            contBtn.textContent = "🏆 查看最終通關徽章牆！";
+          }
+        }, 650);
+      }, 3650);
+    }
+
+    const goldCardEl = document.getElementById('cutscene-card-phase');
+    goldCardEl.addEventListener('pointermove', (e) => {
+      const rect = goldCardEl.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      goldCardEl.style.transform = `perspective(1000px) rotateY(${x / 24}deg) rotateX(${-y / 24}deg) scale(1.01)`;
+    });
+    goldCardEl.addEventListener('pointerleave', () => {
+      goldCardEl.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg) scale(1)';
+    });
+
+    document.getElementById('btn-continue-journey').addEventListener('click', () => {
+      if (speciesIndex < shuffledDeck.length - 1) {
+        speciesIndex++;
+        stageIndex = 0;
+        runStoryExploration();
+      } else {
+        showFinalVictoryScreen();
+      }
+    });
+
+    function showFinalVictoryScreen() {
+      showScreen('victory-screen');
+      document.getElementById('victory-score-val').textContent = totalScore;
+
+      const cardPanel = document.getElementById('victory-card-panel');
+      const mainTitle = document.getElementById('victory-main-title');
+      cardPanel.classList.remove('victory-pop-card');
+      mainTitle.classList.remove('victory-pop-title');
+      void cardPanel.offsetWidth;
+      cardPanel.classList.add('victory-pop-card');
+      mainTitle.classList.add('victory-pop-title');
+
+      setTimeout(() => {
+        if (screens['victory-screen'].classList.contains('is-active')) {
+          startVictoryFireworks();
+        }
+      }, 280);
+
+      const wall = document.getElementById('victory-badge-wall');
+      wall.innerHTML = shuffledDeck.map(sp => `
+        <div class="bg-slate-950/90 border border-amber-400/55 rounded-2xl p-2.5 flex items-center gap-2.5 shadow-md">
+          <img
+            src="${sp.photoUrl}"
+            onerror="this.onerror=null; this.src='${sp.fallbackUrls[0]}';"
+            alt="${sp.commonName}"
+            class="w-14 h-14 rounded-xl object-contain bg-slate-900 shrink-0 border border-amber-400"
+          />
+          <div class="min-w-0">
+            <div class="text-xs font-black text-amber-100 truncate">${sp.commonName.split(' ')[0]}</div>
+            <div class="text-[10px] italic text-amber-300/80 truncate">${sp.scientificName}</div>
+            <div class="mt-0.5 inline-block px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold">
+              ${sp.group.split(' ')[0]}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 9. 通關專屬高飽和絢麗煙花系統
+    const VIVID_FIREWORK_PALETTES = [
+      ['#ff0055', '#ff4d94', '#ff99c2', '#ffcc00'],
+      ['#00f3ff', '#38bdf8', '#818cf8', '#00ffcc'],
+      ['#ffcc00', '#ff6b00', '#ffbe0b', '#fb5607'],
+      ['#a855f7', '#ec4899', '#d946ef', '#38bdf8'],
+      ['#10b981', '#00ff88', '#a3e635', '#00f3ff'],
+      ['#ff2a6d', '#05d9e8', '#f9c80e', '#d65db1'],
+      ['#ff3b30', '#ff9500', '#ffcc00', '#ff2d55'],
+      ['#3b82f6', '#06b6d4', '#8b5cf6', '#f43f5e']
+    ];
+    let lastFireworkPaletteIdx = -1;
+
+    function playFireworkPopSound() {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190 + Math.random() * 110, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } catch (e) {}
+    }
+
+    function stopVictoryFireworks() {
+      if (victoryFireworksRaf) {
+        cancelAnimationFrame(victoryFireworksRaf);
+        victoryFireworksRaf = null;
+      }
+      if (victoryFireworkSpawner) {
+        clearInterval(victoryFireworkSpawner);
+        victoryFireworkSpawner = null;
+      }
+      const canvas = document.getElementById('victory-fireworks-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function startVictoryFireworks() {
+      stopVictoryFireworks();
+      const canvas = document.getElementById('victory-fireworks-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resizeFwCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeFwCanvas();
+
+      let paletteIdx = Math.floor(Math.random() * VIVID_FIREWORK_PALETTES.length);
+      if (paletteIdx === lastFireworkPaletteIdx) {
+        paletteIdx = (paletteIdx + 1) % VIVID_FIREWORK_PALETTES.length;
+      }
+      lastFireworkPaletteIdx = paletteIdx;
+      const activePalette = VIVID_FIREWORK_PALETTES[paletteIdx];
+
+      const sparks = [];
+      const speedMult = 1.5;
+
+      function burstAt(bx, by) {
+        playFireworkPopSound();
+        const count = 64;
+        const mainColor = activePalette[Math.floor(Math.random() * activePalette.length)];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+          const speed = (2.2 + Math.random() * 5.6) * speedMult;
+          const color = Math.random() < 0.65
+            ? mainColor
+            : activePalette[Math.floor(Math.random() * activePalette.length)];
+          sparks.push({
+            x: bx,
+            y: by,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color: color,
+            radius: 2.0 + Math.random() * 2.1,
+            alpha: 1,
+            decay: (0.015 + Math.random() * 0.011) * speedMult
+          });
+        }
+      }
+
+      burstAt(canvas.width * 0.25, canvas.height * 0.22);
+      setTimeout(() => {
+        if (screens['victory-screen'].classList.contains('is-active')) {
+          burstAt(canvas.width * 0.75, canvas.height * 0.20);
+        }
+      }, 170);
+      setTimeout(() => {
+        if (screens['victory-screen'].classList.contains('is-active')) {
+          burstAt(canvas.width * 0.50, canvas.height * 0.14);
+        }
+      }, 360);
+
+      victoryFireworkSpawner = setInterval(() => {
+        if (!screens['victory-screen'].classList.contains('is-active')) {
+          stopVictoryFireworks();
+          return;
+        }
+        const rx = canvas.width * (0.14 + Math.random() * 0.72);
+        const ry = canvas.height * (0.12 + Math.random() * 0.36);
+        burstAt(rx, ry);
+      }, 630);
+
+      let lastTime = performance.now();
+
+      function renderFireworksLoop(now) {
+        const dt = Math.min((now - lastTime) / 16.667, 2.2);
+        lastTime = now;
+
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'lighter';
+
+        const drag = Math.pow(0.955, dt);
+        const gravity = 0.085 * speedMult * dt;
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= drag;
+          p.vy = p.vy * drag + gravity;
+          p.alpha -= p.decay * dt;
+
+          if (p.alpha <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+
+          ctx.globalAlpha = p.alpha * 0.32;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * 2.4, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          ctx.globalAlpha = p.alpha;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = 1;
+        victoryFireworksRaf = requestAnimationFrame(renderFireworksLoop);
+      }
+
+      victoryFireworksRaf = requestAnimationFrame(renderFireworksLoop);
+    }
+
+    document.getElementById('btn-start-mission').addEventListener('click', startShuffledExpedition);
+    document.getElementById('btn-reshuffle').addEventListener('click', startShuffledExpedition);
+    document.getElementById('btn-play-again').addEventListener('click', startShuffledExpedition);
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      isMuted = !isMuted;
+      e.currentTarget.textContent = isMuted ? '🔇' : '🔊';
+    });
+  </script>
+</body>
+</html>
