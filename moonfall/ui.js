@@ -38,13 +38,13 @@ $('menu').innerHTML=button('<span>開始遊戲</span>','loadout()','sword',true)
 function show(name,title,eng,sub,content,foot='',back=null){
  $('home').inert=$('tools').inert=$('hud').inert=true;
  mode=name;backFn=back;clearMove();$('overlay').hidden=false;$('panel').className=name;$('panel').innerHTML='<div class="eyebrow"><i></i>'+eng+'<i></i></div><h1>'+title+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+content+'<div class="row">'+foot+'</div>';$('overlay').scrollTop=0;soundState()}
-function home(){$('home').inert=$('tools').inert=$('hud').inert=false;p=null;mode='home';$('home').hidden=$('sky').hidden=$('tools').hidden=false;$('hud').hidden=$('overlay').hidden=true;document.body.classList.remove('play');toolBar();soundState();clearMove()}
+function home(){refreshMenu();$('home').inert=$('tools').inert=$('hud').inert=false;p=null;mode='home';$('home').hidden=$('sky').hidden=$('tools').hidden=false;$('hud').hidden=$('overlay').hidden=true;document.body.classList.remove('play');toolBar();soundState();clearMove()}
 function resume(){$('home').inert=$('tools').inert=$('hud').inert=false;mode='run';$('overlay').hidden=true;clearMove();soundState();last=performance.now()}
 function cards(data){
  actions=data.map(a=>a[5]);return '<div class="cards">'+data.map(([key,c,tag,n,d,fn,hint],i)=>'<button class="card" style="--tone:'+c+'" onclick="pick('+i+')"><div class="emblem">'+(names.includes(n)?'<div class="fighter f'+names.indexOf(n)+'"></div>':icon(key))+'</div><small>'+tag+'</small><h2>'+n+'</h2><p>'+d+'</p><b>'+(hint||'〔 '+(i+1)+' 〕')+'</b></button>').join('')+'</div>'}
-function pick(i){if(['pick','level','deal','map'].includes(mode)&&actions[i]){audioStart();actions[i]()}}
+function pick(i){if(['pick','level','deal','map','relic','pathPick'].includes(mode)&&actions[i]){audioStart();actions[i]()}}
 const names=['朧月刀','流星弓','鳴神符'],colors=['#73edff','#ffd280','#c1a0ff'],icons=['sword','bow','bolt'];
-function loadout(){show('pick','選擇武器','ARMORY','普通　·　選擇武器後挑選戰場，武器會自動攻擊。',cards(names.map((n,i)=>[icons[i],colors[i],['近戰 · 廣域','遠程 · 貫穿','術式 · 連鎖'][i],n,['每第三刀斬出滿月清除近身敵彈。刀斬對首領與魂燈額外造成 55% 傷害。','向最近的敵人射出三支穿透箭。貼身射擊能讓多支箭同時命中。','落雷在敵人之間跳躍。目標落單時，剩餘雷擊會集中在它身上。'][i],()=>chooseMap(i)])),button('返回','home()')+button('難度　'+['普通','修羅','煉獄'][hard]+'　›','hard=(hard+1)%3;loadout()'),home);if(hard)document.querySelector('.sub').innerHTML=hard===1?'修羅　敵人生命 +55%、移速 +18%、傷害 +30%，魂火翻倍。':'煉獄　敵人生命 +110%、移速 +35%、傷害 +65%，魂火三倍。'}
+function loadout(free=false){trial=free;show('pick',free?'自由試煉':'選擇武器','ARMORY','普通　·　三幕九關，選擇一件自動攻擊的武器。',cards(names.map((n,i)=>[icons[i],colors[i],['近戰 · 廣域','遠程 · 貫穿','術式 · 連鎖'][i],n,['每第三刀斬出滿月清除近身敵彈。刀斬對首領與魂燈額外造成 55% 傷害。','向最近的敵人射出三支穿透箭。貼身射擊能讓多支箭同時命中。','落雷在敵人之間跳躍。目標落單時，剩餘雷擊會集中在它身上。'][i],()=>trial?chooseMap(i):towerBoard(i)])),button('返回','home()')+button(free?'回到九關':'自由試煉','loadout('+(!free)+')')+button('難度　'+['普通','修羅','煉獄'][hard]+'　›','hard=(hard+1)%3;loadout(trial)'),home);if(!hard&&free)document.querySelector('.sub').innerHTML='自選地圖，保留原本的三幕 80 秒生存挑戰。';if(hard)document.querySelector('.sub').innerHTML=hard===1?'修羅　敵人生命 +55%、移速 +18%、傷害 +30%，魂火翻倍。':'煉獄　敵人生命 +110%、移速 +35%、傷害 +65%，魂火三倍。'}
 // The original four save slots must keep their indices.
 const upgrades=[
  [8,'長命','最大生命',15,''],[0,'利刃','所有傷害',8,'%'],
@@ -112,20 +112,25 @@ function attune(j){
  if(mode!=='shrine'||!canAttune(j))return;
  save.attuned=j;persist();fx(320,.28,880);shop(j,-1,'已裝備「'+schools[j].title+'」　·　可免費更換魂印')
 }
-function guide(){show('guide','遊戲指南','HOW TO PLAY','撐過三幕妖潮，擊敗月蝕鬼王。每幕第 80 秒，首領現身。','<div class="sheet"><p><strong>移動</strong>　WASD、方向鍵或按住畫面拖動。自動攻擊，靠近藍晶收集經驗，升級時三選一。</p><p><strong>月斬　空白鍵</strong>　沿移動方向無敵衝刺。斬破紅色飛彈可立即重置冷卻並回復能量。靜止時自動瞄準。</p><p><strong>奧義　E</strong>　擊殺妖怪累積能量。集滿後發動「月蝕」，清除彈幕、重創全場並減緩時間。</p><p><strong>神龕與覺醒</strong>　跟隨金色標記，在神龕圈內守住 3 秒。將武器升至三級並集齊指定秘術，即可自動覺醒。</p><p><strong>滿級聯動技</strong>　主武器和秘術任選兩招升滿，下次升級必出金色聯動卡。選取才會生效，不消耗原招。重抽會保留聯動卡，略過可在之後再選。升級或暫停時開啟聯動圖鑑可追蹤配方。</p><p><strong>首領結界</strong>　每幕首領在生命降至 68% 和 34% 時開啟結界。赤角武者要用月斬斬破紅彈，千燈妖姬要擊破所有金色魂燈，月蝕鬼王要在青色月印內累積停留 1.15 秒。成功可令首領暈眩，逾時會爆發震波。</p><p><strong>戰場</strong>　每幕選一處未到過的戰場，保留技能與契約。避開閃爍的警示區，擊敗首領可另獲戰場魂火。</p><p><strong>魂火強化</strong>　每項五級，依次花費 35、90、180、360、660 魂火。首次擊敗首領解鎖第四級，通關三幕解鎖第五級。每系合計 10 級可獲一枚魂印，首枚自動裝備。所有永久強化同時生效，魂印三選一，可於局外免費更換。</p><p><strong>暫停　Esc 或 P</strong>　查看招式與覺醒條件。每 40 連斬獲得 14% 能量，受傷或超過 2.1 秒沒有擊殺會中斷連斬。每 5 殺獲 1 魂火，每個首領額外獎勵 15 魂火，結算後永久保留。</p></div>',button('返回','home()')+button('開始遊戲','loadout()','sword',true),home)}
-function pause(){if(mode!=='run')return;show('pause','暫停','PAUSED',stageName()+'　 ·　已獲得 '+earned()+' 魂火','<div class="sheet"><p><strong>魂印</strong>　'+(p.sealId<0?'尚未裝備':schools[p.sealId].title+'　·　'+schools[p.sealId].desc+(p.sealId===1&&p.savedLife?'（已觸發）':p.sealId===0?'（'+p.critCount+'/12）':''))+'</p><p><strong>戰場機關</strong>　'+routes[realm][1]+'</p><p><strong>首領結界</strong>　'+instructions[stage%3]+'</p><p><strong>武器與秘術</strong>　'+buildText()+'</p><p>'+evolveText()+'</p><p>空白鍵 衝刺斬彈　 ·　E 月蝕奧義　 ·　P 繼續</p></div>',button('聯動圖鑑','catalogue()','book')+button('結束本局','quitCheck()')+button('音效'+(save.mute?'關':'開'),'mute();resume();pause()')+button('繼續遊戲','resume()','sword',true),resume)}
+function guide(){show('guide','遊戲指南','HOW TO PLAY','主線依序挑戰三幕九關。第 3、6、9 關討伐首領。','<div class="sheet"><p><strong>移動</strong>　WASD、方向鍵或按住畫面拖動。自動攻擊，靠近藍晶收集經驗。點選敵人或按 Tab 鎖定，點空地取消。</p><p><strong>月斬　空白鍵</strong>　沿移動方向無敵衝刺。斬破紅色飛彈可立即重置冷卻並回復能量。靜止時自動瞄準。</p><p><strong>奧義　E</strong>　擊殺妖怪累積能量。集滿後發動「月蝕」，清除彈幕、重創全場並減緩時間。</p><p><strong>神龕與覺醒</strong>　跟隨金色標記，在神龕圈內守住 3 秒。將武器升至三級並集齊指定秘術，即可自動覺醒。主線另可追加一項戰技。</p><p><strong>滿級聯動技</strong>　主武器和秘術任選兩招升滿，下次升級必出金色聯動卡。選取才會生效，不消耗原招。重抽會保留聯動卡，略過可在之後再選。升級或暫停時開啟聯動圖鑑可追蹤配方。</p><p><strong>首領結界</strong>　每幕首領在生命降至 68% 和 34% 時開啟結界。赤角武者要用月斬斬破紅彈，千燈妖姬要擊破所有金色魂燈，月蝕鬼王要在青色月印內累積停留 1.15 秒。成功可令首領暈眩，主線還能回復 5 點生命，暈眩期間增傷 32%，逾時會爆發震波。</p><p><strong>戰場</strong>　每幕首關過後選遺物。中途關閉可從本關起點續戰，死亡或結算後清除。自由試煉保留自選地圖和每幕 80 秒的規則。避開閃爍的警示區，擊敗首領可另獲戰場魂火。</p><p><strong>魂火強化</strong>　每項五級，依次花費 35、90、180、360、660 魂火。首次擊敗首領解鎖第四級，通關三幕解鎖第五級。每系合計 10 級可獲一枚魂印，首枚自動裝備。所有永久強化同時生效，魂印三選一，可於局外免費更換。</p><p><strong>暫停　Esc 或 P</strong>　查看招式與覺醒條件。每 40 連斬獲得 14% 能量，受傷或超過 2.1 秒沒有擊殺會中斷連斬。每 5 殺獲 1 魂火，每個首領額外獎勵 15 魂火，結算後永久保留。</p></div>',button('返回','home()')+button('開始遊戲','loadout()','sword',true),home)}
+function pause(){if(mode!=='run')return;show('pause','暫停','PAUSED',stageName()+'　 ·　已獲得 '+earned()+' 魂火','<div class="sheet">'+(trial?'':'<p><strong>'+objective()+'</strong>　'+gate().hint+'</p>')+(p.relics.length?'<p><strong>遺物</strong>　'+p.relics.map(id=>relics[id][0]).join('、')+'</p>':'')+'<p><strong>魂印</strong>　'+(p.sealId<0?'尚未裝備':schools[p.sealId].title+'　·　'+schools[p.sealId].desc+(p.sealId===1&&p.savedLife?'（已觸發）':p.sealId===0?'（'+p.critCount+'/12）':''))+'</p><p><strong>戰場機關</strong>　'+routes[realm][1]+'</p><p><strong>首領結界</strong>　'+instructions[stage%3]+'</p><p><strong>武器與秘術</strong>　'+buildText()+'</p><p>'+evolveText()+'</p><p>空白鍵 衝刺斬彈　 ·　E 月蝕奧義　 ·　P 繼續</p></div>',(trial?'':button('九關圖','towerBoard(chosen,true)'))+button('妖怪圖鑑','bestiary()')+button('聯動圖鑑','catalogue()','book')+button('結束本局','quitCheck()')+button('音效'+(save.mute?'關':'開'),'mute();resume();pause()')+button('繼續遊戲','resume()','sword',true),resume)}
 function quitCheck(){show('quit','結束本局？','RETREAT','結算後可保留 '+earned()+' 魂火，本局招式將重置。','',button('結算','finish(false,true)')+button('繼續遊戲','resume()','',true),resume)}
 let keys={},joy=null;
 function clearMove(){keys={};joy=null}
 addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;let k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault();
  if(e.repeat)return;audioStart();if(k==='Escape'||k==='KeyP'){if(mode==='run')pause();else if(mode!=='home'&&backFn)backFn();return}
- if(mode==='run'){keys[k]=true;if(k==='Space'||k==='ShiftLeft')dash();if(k==='KeyE')ultimate()}
+ if(mode==='run'){if(k==='Tab'){e.preventDefault();targetCycle();return}keys[k]=true;if(k==='Space'||k==='ShiftLeft')dash();if(k==='KeyE')ultimate()}
  else if(mode==='home'&&k==='Enter'&&document.activeElement===document.body)loadout();else if(/^Digit[1-4]$/.test(k))pick(+k[5]-1)});
 addEventListener('keyup',e=>delete keys[e.code]);addEventListener('blur',()=>{clearMove();pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();mus.pause()}else soundState()});
 $('world').onpointerdown=e=>{if(mode!=='run'||joy)return;$('world').setPointerCapture(e.pointerId);joy={id:e.pointerId,x:e.clientX,y:e.clientY,a:0,b:0}};
 $('world').onpointermove=e=>{if(joy?.id===e.pointerId){joy.a=e.clientX-joy.x;joy.b=e.clientY-joy.y}};
-$('world').onpointercancel=$('world').onpointerup=e=>{if(joy?.id===e.pointerId)joy=null};
+$('world').onpointercancel=$('world').onpointerup=e=>{
+ if(joy?.id!==e.pointerId)return;
+ if(mode==='run'&&e.type==='pointerup'&&Math.hypot(joy.a,joy.b)<7)
+  pickTarget(camX+(e.clientX-L/2)/S,camY+(e.clientY-B/2)/S);
+ joy=null
+};
 for(let id of ['dash','ult']){$(id).className='skill';$(id).style.setProperty('--tone',id==='dash'?'#86f7ff':'#ffce78');$(id).onpointerdown=e=>{e.preventDefault();id==='dash'?dash():ultimate()}}
 function direction(){let x=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),y=+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0);if(joy&&Math.hypot(joy.a,joy.b)>6){x=joy.a;y=joy.b}let l=Math.hypot(x,y)||1;return [x/l,y/l]}
 toolBar()

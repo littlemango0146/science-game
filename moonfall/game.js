@@ -1,5 +1,5 @@
 "use strict";
-const TAU=Math.PI*2,cos=Math.cos,sin=Math.sin,rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),pos=(a,t,r)=>({x:a.x+cos(t)*r,y:a.y+sin(t)*r});
+const TAU=Math.PI*2,cos=Math.cos,sin=Math.sin,rand=(a,b)=>a+roll()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),pos=(a,t,r)=>({x:a.x+cos(t)*r,y:a.y+sin(t)*r});
 let mobs,bolts,gems,flares,arrows,fxs,marks,temple,chief,stage,sec,total,spawnCD,down,boost,shake,flash,hitRed,grace,freeze,tipTime,camX,camY,night,rerolls,clockId,lastHit,draftWait,ambush;
 const zone=['竹影神社','霜鏡湖','熔火要塞','月蝕祭壇'];
 const routes=[
@@ -21,7 +21,7 @@ function chooseMap(weapon=null){
   let [tag,desc,tone,prize]=routes[id];
   return '<button class="route" style="--tone:'+tone+';--bx:'+(id%2*100)+'%;--by:'+(id>1?100:0)+'%" onclick="pick('+i+')"><div class="land"><span>0'+(i+1)+'</span></div><div class="routeInfo"><h2>'+zone[id]+'</h2><strong>'+tag+'</strong><p>'+desc+'</p><b>討伐獎勵　+'+prize*(hard+1)+' 魂火</b></div></button>'
  }).join('')+'</div>';
- show('map','選擇戰場','NIGHTFALL　/　0'+(act+1),(act<3?'第'+['一','二','三'][act]+'幕':'無盡 '+(act-2))+'　·　'+bossNames[act%3]+'　·　'+['普通','修羅','煉獄'][hard]+(fresh?'':'　·　保留技能與契約'),html,fresh?button('返回武器選擇','loadout()'):'',fresh?loadout:null)
+ show('map','選擇戰場','NIGHTFALL　/　0'+(act+1),(act<3?'第'+['一','二','三'][act]+'幕':'無盡 '+(act-2))+'　·　'+bossNames[act%3]+'　·　'+['普通','修羅','煉獄'][hard]+(fresh?'':'　·　保留技能與契約'),html,fresh?button('返回武器選擇','loadout(true)'):'',fresh?()=>loadout(true):null)
 }
 // A single timeline drives both the telegraph and the hit test.
 function danger(type,o,r,delay,life,dmg,extra={}){
@@ -50,22 +50,26 @@ function biomeEvent(){
   let dir=p.move?Math.atan2(direction()[1],direction()[0]):a;
   for(let i=-1;i<4+level;i++)danger('disc',pos(p,dir,i*81),54,1.12+(i+1)*.19,3.3,18,{lava:true,col:'#ff812e'})
  }else{
-  let center=pos(p,a,145),ang=a+rand(-.4,.4),spin=(Math.random()<.5?1:-1)*(.68+.09*level);
+  let center=pos(p,a,145),ang=a+rand(-.4,.4),spin=(roll()<.5?1:-1)*(.68+.09*level);
   for(let i=0;i<2;i++)lane(center,ang+i*Math.PI/2,15,1.45,3.1,21,spin,'#ef73ff')
  }
  for(let j=first;j<threats.length;j++)threats[j].terrain=true
 }
 function tickField(dt){
  terrainCD-=dt;p.chill=false;
- if(terrainCD<=0&&!(chief?.ward>0)&&!(sec>=77&&!chief)){
+ if(terrainCD<=0&&!(chief?.ward>0)&&!(trial&&sec>=77&&!chief)){
   biomeEvent();terrainCD=(chief?10:8.4)-Math.min(3,stage*.55+hard*.65)
  }
  for(let h of threats){
   let old=h.t;h.t+=dt;
   if(h.t<0){if(h.ice&&inside(h,p))p.chill=true;continue}
-  if(old<0){if(h.type==='disc')burst(h,h.col,12);if(h.lava||h.type==='fan')shake=Math.max(shake,3)}
+  if(old<0){if(h.bomb){
+    for(let b of mobs)if(b.hp>0&&dist(h,b)<h.r+b.r)harm(b,185,170,angle(h,b));
+    ring(h,h.r,'#ffb346',.28)
+   }
+   if(h.type==='disc')burst(h,h.col,12);if(h.lava||h.type==='fan')shake=Math.max(shake,3)}
   h.a+=h.spin*(h.t-Math.max(0,old));
-  if(!h.spent&&inside(h,p)&&p.ifr<=0){damage(h.dmg*(h.terrain?1-.05*save.levels[9]:1));h.spent=!h.lava}
+  if(!h.spent&&inside(h,p)&&p.ifr<=0){damage(h.dmg*(h.terrain?1-.05*save.levels[9]:1),h.terrain?routes[realm][0]:h.bomb?'火鬼爆炸':h.type==='fan'&&!chief?'重甲重擊':chief?.moveName||'衝擊波');h.spent=!h.lava}
  }
  threats=threats.filter(h=>h.t<h.life)
 }
@@ -88,7 +92,7 @@ function release(m,success){
  for(let l of mobs)if(l.lamp)l.hp=0;
  m.cd=.85;m.special=.22;
  if(success){
-  m.stun=1.4;bolts=[];energy(15);burst(m,'#ffd86e',30);lineFx(p,m,'#fee291',.35,5,true);notify('結界破碎　·　首領暈眩',1.45)
+  m.stun=1.4;bolts=[];if(!trial){heal(5);p.atk=0;}energy(15);burst(m,'#ffd86e',30);lineFx(p,m,'#fee291',.35,5,true);notify(trial?'結界破碎　·　首領暈眩':'破盾　◆　傷害 +32%　回復 5 點生命',1.45)
  }else{
   radial(m,16,angle(m,p),180);nova(m,.62,222);notify('結界爆發　·　衝過震波',1.6)
  }
@@ -200,8 +204,8 @@ const powers=[
  ['star','引魂','拾取範圍 +65%，經驗收益 +12%，立即吸收全場藍晶。',2,'#83bcff'],
  ['moon','月湧','奧義蓄能速度 +28%，立即增加 35% 能量。',3,'#c7adef']
 ];
-function stageName(){return (stage<3?'第'+['一','二','三'][stage]+'幕':'無盡 '+(stage-2))+' · '+zone[realm]}
-function evolveText(){return p.awake?'已覺醒「'+evolved[chosen]+'」　'+['每刀滿月，射出四道飛刃。','七重穿透，箭矢命中時爆炸。','落雷附帶範圍爆裂，連鎖次數增加。'][chosen]:'覺醒「'+evolved[chosen]+'」需要 '+names[chosen]+' Ⅲ ＋ '+powers[needs[chosen]][1]+' Ⅱ'}
+function stageName(){if(!trial)return pad(gateNo())+' · '+gate().name;return (stage<3?'第'+['一','二','三'][stage]+'幕':'無盡 '+(stage-2))+' · '+zone[realm]}
+function evolveText(){return p.awake?'已覺醒「'+evolved[chosen]+'」'+(p.path!=null?' • '+pathsByWeapon[chosen][p.path][0]:'')+'　'+['每刀滿月，射出四道飛刃。','七重穿透，箭矢命中時爆炸。','落雷附帶範圍爆裂，連鎖次數增加。'][chosen]:'覺醒「'+evolved[chosen]+'」需要 '+names[chosen]+' Ⅲ ＋ '+powers[needs[chosen]][1]+' Ⅱ'}
 // All 12 choose 2 combinations are available. Each pair has a trigger and an effect.
 const linkNames=[
  '凜冬一閃 焚天一式 千刃星雨 月輪天舞 風神連擊 飲血妖兵 獅王破陣 幻影追襲 裂甲天罰 百鬼歸刃 月神降臨',
@@ -341,20 +345,25 @@ function pulseLink(r,at){
 
 function earned(){return (Math.floor(p.kills/5)+down*15+p.prize)*(1+hard)}
 function notify(t,d=2.3){$('tip').textContent=t;tipTime=d;$('tip').hidden=false}
-function start(i,id=0){
+function start(i,id=0,recover=null){
+ seedRun(recover?.seed??Math.floor(Math.random()*4294967296));round=0;
  realm=id;visited=[];
  chosen=i;let hp=100+save.levels[0]*15;
- p={sealId:save.attuned,savedLife:false,critCount:0,lightning:0,prize:0,links:[],linkTimers:{},pending:[],masteries:0,order:Array(12).fill(0),tracked:null,windAt:3,guardAt:4,nextCast:0,linkTextAt:0,frenzy:0,absorbed:0,casting:false,chain:0,chainT:0,maxChain:0,x:0,y:0,hp,max:hp,face:1,kills:0,lvl:1,xp:0,next:8,l:[1,0,0,0,0,0,0,0,0,0,0,0],awake:false,charge:save.levels[3]*15,cd:0,ifr:0,rush:0,dx:0,dy:0,atk:0,swings:0,ice:0,stars:0,orbit:0,move:false,pacts:[],dmg:1+save.levels[1]*.08,armor:1-.02*save.levels[7],leech:0,revive:0,pulse:false,gain:1,tempo:1+.02*save.levels[6],slain:0};
+ p={relics:[],hits:{},lastSource:'',vx:0,vy:0,sealId:save.attuned,savedLife:false,critCount:0,lightning:0,prize:0,links:[],linkTimers:{},pending:[],masteries:0,order:Array(12).fill(0),tracked:null,windAt:3,guardAt:4,nextCast:0,linkTextAt:0,frenzy:0,absorbed:0,casting:false,chain:0,chainT:0,maxChain:0,x:0,y:0,hp,max:hp,face:1,kills:0,lvl:1,xp:0,next:8,l:[1,0,0,0,0,0,0,0,0,0,0,0],awake:false,charge:save.levels[3]*15,cd:0,ifr:0,rush:0,dx:0,dy:0,atk:0,swings:0,ice:0,stars:0,orbit:0,move:false,pacts:[],dmg:1+save.levels[1]*.08,armor:1-.02*save.levels[7],leech:0,revive:0,pulse:false,gain:1,tempo:1+.02*save.levels[6],slain:0};
  stage=total=down=shake=flash=hitRed=freeze=boost=night=grace=0;lastHit=-1;rerolls=3+save.levels[11];endless=false;
  $('sky').hidden=$('home').hidden=true;$('hud').hidden=false;document.body.classList.add('play');toolBar();
  $('portrait').style.backgroundImage='url(hero.webp)';
+ if(recover){
+  p=JSON.parse(JSON.stringify(recover.hero));
+  ({stage,round,total,down,rerolls,endless}=recover);realm=gate().zone;streams={...recover.streams}
+ }
  mus.currentTime=0;nextStage();resume();fx(230,.35,45,.15);hud()
 }
 function nextStage(){
  visited.push(realm);threats=[];terrainCD=7;p.chill=false;p.x=p.y=0;
- sec=0;p.pending=[];chief=temple=null;mobs=[];bolts=[];gems=[];flares=[];arrows=[];marks=[];fxs=[];spawnCD=.8;clockId='';p.ifr=1.6;p.cd=0;p.actAt=-5;p.rush=0;p.chainT=0;boost=0;night=0;draftWait=3.5;ambush=Math.floor(rand(0,3));
+ sec=0;p.pending=[];chief=temple=null;mobs=[];bolts=[];gems=[];flares=[];arrows=[];marks=[];fxs=[];spawnCD=.8;clockId='';p.ifr=1.6;p.cd=0;p.actAt=-5;p.rush=0;p.chainT=0;boost=0;night=0;draftWait=3.5;initGate();ambush=Math.floor(rand(0,3));
  for(let j=0;j<9;j++)spawn(0,TAU*j/9,rand(96,238));
- notify(stage===0?(matchMedia('(pointer:coarse)').matches?'拖動移動　·　右下月斬衝刺　·　自動攻擊':'WASD 移動　·　空白鍵 月斬　·　E 奧義　·　自動攻擊'):stageName(),5)
+ if(trial)notify(stage===0?(matchMedia('(pointer:coarse)').matches?'拖動移動　·　右下月斬衝刺　·　自動攻擊':'WASD 移動　·　空白鍵 月斬　·　E 奧義　·　自動攻擊'):stageName(),5)
 }
 function artTile(n){
  let k=n%16;
@@ -371,7 +380,7 @@ function jointArt(r){
 function cardDeck(items){
  actions=items.map(o=>o.fn);
  return '<div class="deck">'+items.map((o,j)=>'<button class="scrollCard '+(o.recipe?'gilded':'')+'" onclick="pick('+j+')" style="--tone:'+o.c+'">'+
- '<div class="scene">'+(o.recipe?jointArt(o.recipe):artTile(o.tile))+'<kbd>'+(j+1)+'</kbd></div>'+
+ '<div class="scene">'+(o.recipe?jointArt(o.recipe):o.relic!=null?relicArt(o.relic):artTile(o.tile))+'<kbd>'+(j+1)+'</kbd></div>'+
  '<div class="cardBody"><div class="rank">'+o.tag+(o.max?'<span class="rankMarks">'+Array.from({length:o.max},(_,i)=>'<i class="'+(i<o.l?'lit':i===o.l?'gain':'')+'"></i>').join('')+'</span>':'')+'</div>'+
  '<h2>'+o.n+'</h2><p>'+o.d+'</p></div><div class="basis">'+o.hint+'</div></button>').join('')+'</div>'
 }
@@ -411,7 +420,7 @@ function gainSkill(i){
   if(unlocked.length)notify(abilityName(i)+' 滿級　◆　下次升級可選 '+unlocked.length+' 組新聯動',3.3);
   else notify(abilityName(i)+' 滿級　·　再練滿一招可選聯動技')
  }
- resume()
+ if(!trial&&p.awake&&p.path==null)pathDraft();else resume()
 }
 function levelup(again=false){
  let available=readyLinks(),slots=available.length?2:3;
@@ -434,7 +443,7 @@ function levelup(again=false){
   }
  }else if(alternatives.length>=slots)pool=alternatives;
  else alternatives.forEach(add);
- while(ids.length<slots&&pool.length)add(pool[Math.floor(Math.random()*pool.length)]);
+ while(ids.length<slots&&pool.length)add(pool[Math.floor(roll('loot')*pool.length)]);
  if(!ids.length&&!available.length){heal(50);p.dmg+=.12;notify('百術圓滿　傷害 +12%');return}
  p.offer=ids;fx(460,.3,930);displayDraft()
 }
@@ -494,22 +503,23 @@ function deals(){
  ['orbit','#94faf0','衝刺引爆','流光之誓','每次衝刺結束時，震傷周圍敵人並清除附近飛彈。',()=>p.nova=true],
  ['star','#b8e4ff','能量 +60%','蝕日之誓','奧義蓄能提速，立即集滿能量。',()=>{p.gain+=.6;energy(100)}]
  ].filter(o=>!p.pacts.includes(o[3]));
- for(let i=opts.length-1;i>0;i--){let j=Math.floor(rand(0,i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
- let choices=opts.slice(0,3).map(o=>{let fn=o[5];o[5]=()=>{fn();p.pacts.push(o[3]);chooseMap()};return o});
+ for(let i=opts.length-1;i>0;i--){let j=Math.floor(roll('loot')*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+ let choices=opts.slice(0,3).map(o=>{let fn=o[5];o[5]=()=>{fn();p.pacts.push(o[3]);nextAct()};return o});
  const oathArt={'赤鬼之誓':28,'血月之誓':8,'疾雷之誓':29,'還魂之誓':15,'流光之誓':30,'蝕日之誓':31};
  show('deal','締結契約','OATH','已擊敗'+bossNames[stage%3]+'，回復 20% 生命。選擇一項契約進入下一幕。',cardDeck(choices.map(([key,c,tag,n,d,fn])=>({tile:oathArt[n],n,d,fn,c,tag,hint:'本局持續生效'}))))
 }
-function summary(){return '<div class="stats">'+[['斬妖',p.kills],['最高連斬',p.maxChain],['時間',timeStr(total)],['等級',p.lvl],['首領',down],['魂火','+'+earned()]].map(a=>'<div>'+a[0]+'<strong>'+a[1]+'</strong></div>').join('')+'</div><div class="shrineRecap">魂火餘額　'+save.souls+'　·　'+(save.wins?'已解鎖第五級強化':save.firstBoss?'已解鎖第四級強化':'擊敗首領可解鎖第四級')+'</div><div class="sheet">'+buildText()+'<br><strong>'+evolveText()+'</strong></div>'}
+function summary(){return deathReport()+'<div class="stats">'+[['斬妖',p.kills],['最高連斬',p.maxChain],['時間',timeStr(total)],['等級',p.lvl],['首領',down],['魂火','+'+earned()]].map(a=>'<div>'+a[0]+'<strong>'+a[1]+'</strong></div>').join('')+'</div><div class="shrineRecap">魂火餘額　'+save.souls+'　·　'+(save.wins?'已解鎖第五級強化':save.firstBoss?'已解鎖第四級強化':'擊敗首領可解鎖第四級')+'</div><div class="sheet">'+buildText()+'<br><strong>'+evolveText()+'</strong></div>'}
 function finish(win=false,retire=false){
  if(mode==='end')return;
- save.souls+=earned()-p.slain;p.slain=earned();save.best=Math.max(save.best,p.kills);if(win)save.wins++;persist();
- show('end',win?'破曉凱旋':retire?'歸還神社':'夜行落幕',win?'VICTORY':'MOONFALL',stageName()+'　 ·　最高斬妖 '+save.best,summary(),button('主畫面','home()')+button('魂火強化','home();shop()')+button(win?'挑戰無盡':'再戰一局',win?'endless=true;chooseMap()':'home();chooseMap(chosen)','sword',true),home);fx(win?250:210,.45,win?890:45,.14)
+ if(!trial)clearGate();save.souls+=earned()-p.slain;p.slain=earned();save.best=Math.max(save.best,p.kills);if(win)save.wins++;persist();
+ show('end',win?'破曉凱旋':retire?'歸還神社':'夜行落幕',win?'VICTORY':'MOONFALL',stageName()+'　 ·　最高斬妖 '+save.best,summary(),button('主畫面','home()')+button('魂火強化','home();shop()')+button(win?'挑戰無盡':'再戰一局',win?'endless=true;nextAct()':trial?'home();chooseMap(chosen)':'home();beginTower(chosen)','sword',true),home);fx(win?250:210,.45,win?890:45,.14)
 }
-function heal(n){p.hp=Math.min(p.max,p.hp+n)}
+function heal(n){if(p.hp<=0)return;p.hp=Math.min(p.max,p.hp+n)}
 function energy(n){p.charge=Math.min(100,p.charge+n)}
-function absorb(a){if(!a.red&&++p.absorbed%8===0)dispatch(10,p);if(a.red){let amount=10+save.levels[8];heal(amount);label(p,'+'+amount,'#9dffad')}else p.xp+=a.value*(1+p.l[10]*.12)}
+function absorb(a){if(!a.red){p.absorbed++;if(p.absorbed%8===0)dispatch(10,p);if(hasRelic(3)&&p.absorbed%20===0){heal(3);energy(6)}}if(a.red){let amount=10+save.levels[8];heal(amount);label(p,'+'+amount,'#9dffad')}else p.xp+=a.value*(1+p.l[10]*.12)}
 function collectAll(){for(let a of gems)absorb(a);gems=[]}
-function nearest(a,limit=1e6,skip=null){let best=null;for(let m of mobs){if(m.hp<=0||m.ward>0||skip?.has(m))continue;let d=dist(m,a);if(d<limit){best=m;limit=d}}return best}
+function nearest(a,limit=1e6,skip=null){if(a===p&&focusMob?.hp>0&&!(focusMob.ward>0)&&!skip?.has(focusMob)&&dist(a,focusMob)<limit)return focusMob;
+ let best=null;for(let m of mobs){if(m.hp<=0||m.ward>0||skip?.has(m))continue;let d=dist(m,a);if(d<limit){best=m;limit=d}}return best}
 function dash(){
  if(mode!=='run'||p.cd>0||p.rush>0)return;
  let [x,y]=direction();if(!x&&!y){let m=nearest(p);let a=m?angle(p,m):p.face===1?0:Math.PI;x=cos(a);y=sin(a)}
@@ -519,30 +529,32 @@ function clearShots(r,counter=false){
  let reflected=false;
  for(let b of bolts)if(b.life>0&&dist(p,b)<r){b.life=0;burst(b,'#9effff',5);reflected=true}
  if(counter&&reflected&&!p.counter){p.counter=true;p.cd=0;energy(22);
+ if(hasRelic(4)){let b=nearest(p,490);if(b){lineFx(p,b,'#dd9bff',.27,5,true);harm(b,180)}}
  if(p.sealId===2){for(let j=0;j<8;j++)projectile(j*TAU/8+total,true);label(p,'反月','#9affff')}
  if(chief?.ward>0&&stage%3===0)release(chief,true);
  else label(p,'破彈！','#9effff');fx(1100,.23,1850,.12);shake=5}
 }
 function ultimate(){
  if(mode!=='run'||p.charge<100)return;
- p.charge=0;p.ifr=1.15;boost=2.65;flash=.26;shake=9;bolts=[];marks=[];ring(p,650,'#e1faff',.6);
+ if(hasRelic(6)){p.cd=0;for(let i=0;i<8;i++)projectile(TAU*i/8,true)}
+ p.charge=0;p.ifr=Math.max(p.ifr,1.15);boost=2.65;flash=.26;shake=9;bolts=[];marks=[];ring(p,650,'#e1faff',.6);
  for(let m of mobs){if(dist(p,m)<Math.max(W,H)*.65+60){harm(m,155+p.lvl*11);lineFx(pos(m,-.8,73),pos(m,2.34,73),'#edffff',.43,4)}}
  fx(145,.65,26,.36);fx(7500,.48,40,.75,'noise');notify('奧義  ·  月蝕',1.8)
 }
-const specs=[[22,40,12,10],[14,78,10,9],[42,37,14,13],[104,26,20,19],[48,42,16,14]];
+const specs=[[22,40,12,10],[14,78,10,9],[42,37,14,13],[104,26,20,19],[48,42,16,14],null,[32,65,10,12],[88,39,14,17]];
 function spawn(k,a=rand(0,TAU),r=null,elite=false){
  let s=stage%3,base=specs[k]||[ [4800,10300,19800][s]*(1+Math.floor(stage/3)*1.6),40+4*s,24,34],hp=base[0]*(k===5?1:1.07+stage*.78+sec*.007)*[1,1.55,2.1][hard]*(elite?3:1);
  let at=pos(p,a,r??Math.min(570,Math.min(W*.54/(Math.abs(cos(a))+.001),H*.54/(Math.abs(sin(a))+.001)))+29);
- let m={...at,k,elite,hp,max:hp,speed:base[1]*rand(.9,1.15)*[1,1.18,1.35][hard]*(1.14+stage*.09),dmg:base[2],r:base[3]*(elite?1.35:1),t:rand(0,6),slow:0,hurt:0,cd:rand(.9,2.3),special:3,wind:0,rush:0,bumpX:0,bumpY:0,blade:0,face:1};
+ let m={...at,k,side:cos(a*3)>0?1:-1,facing:a+Math.PI,cracked:0,slam:0,elite,hp,max:hp,speed:base[1]*rand(.9,1.15)*[1,1.18,1.35][hard]*(1.14+stage*.09),dmg:base[2],r:base[3]*(elite?1.35:1),t:rand(0,6),slow:0,hurt:0,cd:rand(.9,2.3),special:3,wind:0,rush:0,bumpX:0,bumpY:0,blade:0,face:1};
  if(k===5){m.gates=[.68,.34];m.phase=1;m.pattern=m.stun=m.chain=0;m.ward=0;m.cd=.45;m.special=.68}mobs.push(m);return m
 }
 function wave(dt){
- sec+=dt;total+=dt;spawnCD-=dt;
+ sec+=dt;total+=dt;spawnCD-=dt;if(!trial)return towerWave(dt);
  if(sec>=80&&!chief){chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));notify('首領現身　'+bossNames[stage%3]);fx(115,.65,35,.28)}
  if(spawnCD<=0&&mobs.length<165){
  let count=chief?2:2+Math.floor((sec+stage*19)/28);
  spawnCD=(chief?1.72:Math.max(.66,1.17-sec*.006-stage*.15))/(1+.09*hard);
- for(let i=0;i<Math.min(count,9);i++){let h=Math.random(),t=sec+stage*32;spawn(h<.13&&t>40?3:h<.24&&t>26?4:h<.38&&t>12?2:h<.62&&t>6?1:0,undefined,null,sec>36&&Math.random()<.028+stage*.009)}
+ for(let i=0;i<Math.min(count,9);i++){let h=roll(),t=sec+stage*32;spawn(h<.13&&t>40?3:h<.24&&t>26?4:h<.38&&t>12?2:h<.62&&t>6?1:0,undefined,null,sec>36&&roll()<.028+stage*.009)}
  }
  if(sec>=18&&night===0){night=1;temple={...pos(p,rand(0,TAU),350),progress:0};notify('金色神龕出現　·　圈內停留 3 秒',3)}
  if(sec>=32&&night===1){
@@ -553,16 +565,19 @@ function wave(dt){
  }
  if(sec>=49&&night===1.5){night=2;for(let j=0;j<22;j++)spawn(1,j*TAU/22,320);notify('百鬼夜行　·　突破包圍')}
  if(sec>=67&&night===2){night=3;let side=rand(0,TAU);for(let j=0;j<30+Math.min(stage,3)*8;j++)spawn(j%5===0?1:0,side+(j%2)*Math.PI+rand(-.6,.6),rand(280,440));notify('夾擊　·　首領即將現身')}
+ templeTick(dt)
+}
+function templeTick(dt){
  if(temple){if(dist(p,temple)<86)temple.progress+=dt;if(temple.progress>=3){temple=null;heal(16);energy(40);collectAll();p.xp+=p.next;rerolls++;notify('神龕祝福　·　升級，回復生命與能量',3);fx(340,.4,1100)}}
 }
 function harm(m,n,k=0,a=0){
- if(m.hp<=0)return;let crit=Math.random()<.07+p.l[9]*.12+.015*save.levels[4];
- if(m.ward>0)return;
+ if(m.hp<=0||m.ward>0)return;let crit=roll()<.07+p.l[9]*.12+.015*save.levels[4];
  let v=Math.round(n*p.dmg*(crit?2.2:1)*(m.slow>0&&p.links.includes(14)?1.5:1));
+ v=resisted(m,v);
  if(crit&&p.sealId===0&&++p.critCount===12){p.critCount=0;p.lightning++}
  if(crit)dispatch(9,m);if(crit&&p.links.includes(69))p.atk=Math.max(0,p.atk-.012);
  if(m.k===5){
- v=Math.max(1,Math.round(v*(1+.03*save.levels[5])*[.76,.66,.59][stage%3]));
+ v=Math.max(1,Math.round(v*(!trial&&m.stun>0?1.32:1)*(1+.03*save.levels[5])*[.76,.66,.59][stage%3]));
  if(m.gates.length&&m.hp-v<=m.gates[0]*m.max){
  v=Math.max(0,Math.floor(m.hp-m.gates.shift()*m.max));shield(m)
  }}
@@ -571,26 +586,27 @@ function harm(m,n,k=0,a=0){
  if(k&&!m.lamp&&m.k!==5){m.bumpX+=cos(a)*k;m.bumpY+=sin(a)*k}
  if(crit||m.k===5&&fxs.length<110||fxs.length<55)label(m,v,crit?'#ffde72':'#e7faff',crit);
  if(m.hp<=0){
- p.kills++;if(p.kills%12===0)dispatch(6,p);p.chain=p.chainT>0?p.chain+1:1;p.chainT=2.1;p.maxChain=Math.max(p.maxChain,p.chain);
+ aftermath(m);p.kills++;if(p.kills%12===0)dispatch(6,p);p.chain=p.chainT>0?p.chain+1:1;p.chainT=2.1;p.maxChain=Math.max(p.maxChain,p.chain);
  if(p.chain%40===0){energy(14);fx(500,.2,850,.065);label(p,'連斬 +14%','#ffcb77',true)}
  if(p.leech&&p.kills%10===0)heal(p.leech);energy((1.4+p.l[11]*.45)*p.gain);
  gems.push({x:m.x,y:m.y,value:m.elite?6:m.k===3?3:1,red:false});
- if(Math.random()<(m.elite?.32:.005))gems.push({x:m.x+12,y:m.y,red:true});
- if(p.l[2]&&Math.random()<.2+p.l[2]*.1)flares.push({x:m.x,y:m.y,t:.13});
+ if(roll()<(m.elite?.32:.005))gems.push({x:m.x+12,y:m.y,red:true});
+ if(p.l[2]&&roll()<.2+p.l[2]*.1)flares.push({x:m.x,y:m.y,t:.13});
  burst(m,m.k===2?'#e592ff':'#fa5260',m.k===5?48:6);
  if(total-lastHit>.09){fx(175,.08,43,.07,'triangle');lastHit=total}
  }
 }
-function damage(n){
- if(p.ifr>0)return;
- let d=Math.round(n*[1,1.3,1.65][hard]*p.armor*(1-p.l[7]*.12));p.hp-=d;p.chainT=0;p.ifr=.61;shake=7;hitRed=.34;label(p,'−'+d,'#ff7070',true);fx(210,.24,39,.2,'triangle');fx(1300,.16,150,.22,'noise');
+function damage(n,source='妖術'){
+ if(p.ifr>0||p.hp<=0)return;
+ if(p.block){p.block=false;p.ifr=.8;blast(p,130,35,'#ffd56a');label(p,'金剛印','#ffd56a');return}
+ let d=Math.round(n*[1,1.3,1.65][hard]*p.armor*(1-p.l[7]*.12));p.hits[source]=(p.hits[source]||0)+d;p.lastSource=source;p.hp-=d;p.chainT=0;p.ifr=.61;shake=7;hitRed=.34;label(p,'−'+d,'#ff7070',true);fx(210,.24,39,.2,'triangle');fx(1300,.16,150,.22,'noise');
  if(p.hp<=0&&p.sealId===1&&!p.savedLife){p.savedLife=true;p.hp=1;p.ifr=2;ring(p,109,'#90ffce',.5);notify('不滅　·　免死一次，無敵 2 秒')}
  else if(p.hp<=0&&p.revive){p.hp=Math.ceil(p.max*.7);p.revive--;p.ifr=3;bolts=[];notify('還魂　·　再戰！')}
 }
-function blast(at,r,n,c){ring(at,r,c,.28);for(let m of mobs)if(dist(at,m)<r+m.r)harm(m,n,85,angle(at,m))}
+function blast(at,r,n,c,fire=false){ring(at,r,c,.28);for(let m of mobs)if(dist(at,m)<r+m.r)harm(m,n*(fire&&hasRelic(7)&&m.slow>0?1.6:1),85,angle(at,m))}
 function projectile(t,star=false,at=p){arrows.push({x:at.x,y:at.y,a:t,star,life:star?.84:1.04,speed:star?350:555,left:star?5:3+p.l[0],hit:new Set()})}
 function auto(dt){
- let l=p.l[0],speed=p.tempo+.18*p.l[5]+(p.frenzy>total?.4:0),dtA=dt*speed;
+ let l=p.l[0],speed=p.tempo+(hasRelic(0)&&p.move ? .15 : 0)+.18*p.l[5]+(p.frenzy>total?.4:0),dtA=dt*speed;
  p.atk-=dtA;p.ice-=dtA;p.stars-=dtA;p.orbit+=dtA*3.4;
  if(p.l[3]&&p.stars<=0){dispatch(3,p);p.stars=2.15;let n=4+2*p.l[3];for(let j=0;j<n;j++)projectile(total+TAU*j/n,true)}
  if(p.l[1]&&p.ice<=0){let s=p.l[1],r=122+26*s;blast(p,r,16+14*s,'#7aeaff');for(let m of mobs)if(dist(m,p)<r+m.r)m.slow=2;p.ice=3.2-.17*s;dispatch(1,p)}
@@ -598,7 +614,7 @@ function auto(dt){
  if(p.atk<=0){
  let r=118+12*l,m=nearest(p,chosen===0?r+20:510);
  if(m){
- let a=angle(p,m),d=1+.32*(l-1);p.face=cos(a)>0?1:-1;p.swings++;if(p.swings%5===0)dispatch(0,m);p.actAt=total;p.actAngle=a;
+ let a=angle(p,m),d=1+.32*(l-1);p.face=cos(a)>0?1:-1;p.swings++;if(p.swings%5===0)dispatch(0,m);p.actAt=total;p.actAngle=a;pathAttack(a,m);
  if(chosen===0){
  let full=p.awake||p.swings%3===0;p.atk=.45;
  if(full&&!(chief?.ward>0))clearShots(chief?85:r);if(p.awake)for(let j=0;j<4;j++)projectile(a+j*Math.PI/2,true);
@@ -608,62 +624,54 @@ function auto(dt){
  if(chosen===1){p.atk=.36;let n=p.awake?7:l===3?5:3;for(let j=0;j<n;j++)projectile(a+(j-(n-1)/2)*.135);fx(950,.09,160,.04,'triangle')}
  if(chosen===2){
  p.atk=.63;let n=3+l+(p.awake?3:0),seen=new Set(),from=p;
- for(let j=0;j<n&&m;j++){lineFx(from,m,'#c599ff',.24,2,true);harm(m,(j===0?36:24)*d);if(p.awake)blast(m,61,14,'#bf87ff');seen.add(m);from=m;m=nearest(from,205,seen);
+ for(let j=0;j<n&&m;j++){if(p.path===1&&p.swings%3===0)m.slow=2;lineFx(from,m,'#c599ff',.24,2,true);harm(m,(j===0?36:24)*d);if(p.awake)blast(m,61,14,'#bf87ff');seen.add(m);from=m;m=nearest(from,205,seen);
  if(!m&&from.hp>0){harm(from,10*(n-j-1)*d);break}}
  fx(5800,.16,840,.19,'noise')}
  }}
  for(let a of arrows){a.life-=dt;a.x+=cos(a.a)*a.speed*dt;a.y+=sin(a.a)*a.speed*dt;
  for(let b of mobs)if(a.left>0&&b.hp>0&&!a.hit.has(b)&&dist(a,b)<b.r+(a.star?10:7)){if(b.k===5&&a.star&&total>=(b.starUntil||0)){b.starUntil=total+.095;b.starHits=0}
- harm(b,a.star?(17+9*p.l[3])*(b.k===5&&++b.starHits>3?.3:1):19*(1+.32*(l-1))*(b.k===5?.54:1),48,a.a);a.hit.add(b);if(!a.star&&p.awake)blast(b,52,8,'#ffc061');if(--a.left===0)a.life=0}}
+ harm(b,a.power??(a.star?(17+9*p.l[3])*(b.k===5&&++b.starHits>3?.3:1):19*(1+.32*(l-1))*(b.k===5?.54:1)),48,a.a);a.hit.add(b);if(!a.star&&p.awake)blast(b,52,8,'#ffc061');if(--a.left===0)a.life=0}}
  arrows=arrows.filter(a=>a.life>0);
- let todo=flares;flares=[];for(let f of todo){f.t-=dt;if(f.t<=0){dispatch(2,f);blast(f,73+8*p.l[2],24+16*p.l[2],'#ff7945');burst(f,'#ffbc5c',8)}else flares.push(f)}
+ let todo=flares;flares=[];for(let f of todo){f.t-=dt;if(f.t<=0){dispatch(2,f);blast(f,73+8*p.l[2],24+16*p.l[2],'#ff7945',true);burst(f,'#ffbc5c',8)}else flares.push(f)}
 }
 
 function orb(at,a,s=156){bolts.push({x:at.x,y:at.y,a,s,life:5})}
 function enemy(m,dt){
  if(m.frozen>0&&m.k===5)m.frozen-=dt;else if(m.frozen>0){m.frozen-=dt;m.hurt-=dt;m.blade-=dt;return}
- let d=dist(m,p)||.01,a=angle(m,p),boss=m.k===5,k=stage%3;
+ let d=dist(m,p)||.01,a=angle(m,p),boss=m.k===5;
  m.t+=dt;m.cd-=dt;m.special-=dt;m.slow-=dt;m.hurt-=dt;m.blade-=dt;m.face=cos(a)>0?1:-1;
- let v=m.speed*(m.slow>0?.46:1),t=a;
+
  if(m.lamp){if(m.cd<=0){orb(m,a,161);m.cd=1.6}return}
  if(!boss&&d>Math.max(740,W*.82,H*.82)){Object.assign(m,pos(p,rand(0,TAU),Math.max(W,H)*.55));return}
- if(boss){bossBrain(m,dt);return}else if(m.k===2){
- v=d>247?v*1.6:d<165?-v*.6:0;
- if(m.cd<=0&&d<420){orb(m,a);if(stage>0){orb(m,a-.24);orb(m,a+.24)}m.cd=rand(2.6,3.8)}
- }else if(m.k===4&&m.cd<=0&&d<285&&m.rush<=0&&m.wind<=0){m.wind=.67;m.aim=a;m.length=d+53;m.cd=3.55}
- if(m.wind>0){v=0;m.wind-=dt;if(m.wind<=0)m.rush=.42}
- else if(m.rush>0){t=m.aim;v=m.length/.42;m.rush-=dt}
- else if(m.k===1)t+=sin(m.t*4)*.43;
- m.x+=(cos(t)*v+m.bumpX)*dt;m.y+=(sin(t)*v+m.bumpY)*dt;m.bumpX*=Math.exp(-dt*11);m.bumpY*=Math.exp(-dt*11)
+ if(boss)return bossBrain(m,dt);
+ newAttack(m,dt,d,a)
 }
 function step(dt){
  if(mode!=='run')return;
  if(freeze>0){freeze-=dt;return}
  tipTime-=dt;shake=Math.max(0,shake-32*dt);flash=Math.max(0,flash-dt);hitRed=Math.max(0,hitRed-dt);boost-=dt;
  p.chainT-=dt;p.cd-=dt;p.ifr-=dt;wave(dt);
- let [x,y]=direction();p.move=!!(x||y);let v=178*(1+.08*p.l[8])*(p.chill?.68:1);
- if(p.rush>0){x=p.dx;y=p.dy;v=1030;p.rush-=dt;fxs.push({x:p.x,y:p.y,type:'ghost',face:p.dx<0?-1:1,t:.21,max:.21,a:Math.atan2(y,x),d:sin(total*137)*18});p.x+=v*x*dt;p.y+=v*y*dt;
+ let [x,y]=direction();p.move=!!(x||y);let v=178*(1+.08*p.l[8]+(hasRelic(0)?.12:0))*(p.chill?.68:1);
+ p.vx=v*x;p.vy=v*y;
+ if(p.rush>0){x=p.dx;y=p.dy;v=1030*Math.min(1,p.rush/dt);p.rush-=dt;fxs.push({x:p.x,y:p.y,type:'ghost',face:p.dx<0?-1:1,t:.21,max:.21,a:Math.atan2(y,x),d:sin(total*137)*18});p.x+=v*x*dt;p.y+=v*y*dt;
  clearShots(51,true);
- for(let m of mobs)if(!p.hit.has(m)&&dist(p,m)<m.r+38){p.hit.add(m);harm(m,(56+4*p.lvl)*(1+p.l[8]*.6),180,angle(p,m))}
- if(p.rush<=0)dispatch(8,p);if(p.rush<=0&&p.nova){blast(p,126,110,'#73faff');clearShots(126)}
+ for(let m of mobs)if(!p.hit.has(m)&&dist(p,m)<m.r+38){p.hit.add(m);if(chosen===0&&p.path===1&&(m.elite||m.k===5))harm(m,140);harm(m,(56+4*p.lvl)*(1+p.l[8]*.6),180,angle(p,m))}
+ if(p.rush<=0){
+  dashEcho();dispatch(8,p);
+  if(hasRelic(2)){blast(p,146,50,'#83deff');for(let m of mobs)if(dist(p,m)<146+m.r)m.slow=1.6}
+ }if(p.rush<=0&&p.nova){blast(p,126,110,'#73faff');clearShots(126)}
  }else{p.x+=v*x*dt;p.y+=v*y*dt}
  if(x)p.face=x>0?1:-1;
  let delta=boost>0?dt*.34:dt;
  tickField(dt);for(let m of mobs)if(m.hp>0)enemy(m,m.k===5?dt:delta);
- for(let i=0;i<mobs.length;i++){
- let a=mobs[i];if(a.hp<=0)continue;
- for(let j=0;j<i;j++){
- let b=mobs[j],dx=a.x-b.x,dy=a.y-b.y,r=(a.r+b.r)*.88;if(Math.abs(dx)>=r||Math.abs(dy)>=r)continue;
- let d=Math.sqrt(dx*dx+dy*dy)||.1;
- if(d<r){let f=(r-d)/d*.48;if(a.k!==5&&!a.lamp){a.x+=dx*f;a.y+=dy*f}if(b.k!==5&&!b.lamp){b.x-=dx*f;b.y-=dy*f}}}
- }
+ separateFoes();protectFoes();
  auto(dt);tickLinks();
  if(p.lightning>0){
   let target=nearest(p,540);
   if(target){p.lightning--;lineFx({x:target.x-46,y:target.y-258},target,'#ffe194',.25,4,true);harm(target,110);label(target,'鳴雷','#ffdb93')}
  }
- for(let m of mobs)if(m.hp>0&&!m.lamp&&!(m.stun>0)&&!(m.ward>0)&&dist(m,p)<m.r+9)damage(m.dmg*(m.rush>0?1.35:1));
- for(let b of bolts){b.life-=delta;b.x+=cos(b.a)*b.s*delta;b.y+=sin(b.a)*b.s*delta;if(b.life>0&&dist(p,b)<14){b.life=0;damage(11+stage*1.4)}}
+ for(let m of mobs)if(m.hp>0&&!m.lamp&&!(m.stun>0)&&!(m.ward>0)&&dist(m,p)<m.r+9)damage(m.dmg*(m.rush>0?1.35:1),m.k===5?bossNames[stage%3]:foeNames[m.k]);
+ for(let b of bolts){b.life-=delta;b.x+=cos(b.a)*b.s*delta;b.y+=sin(b.a)*b.s*delta;if(b.life>0&&dist(p,b)<14){b.life=0;damage(11+stage*1.4,'紅彈')}}
  bolts=bolts.filter(b=>b.life>0);
  for(let f of marks){f.t-=delta;if(f.t<=0){ring(f,f.r,'#ff4759',.23);burst(f,'#ff5362',13);if(dist(f,p)<f.r)damage(19)}}
  marks=marks.filter(f=>f.t>0);
@@ -675,7 +683,9 @@ function step(dt){
  if(p.hp<=0){p.hp=0;finish();return}
  if(chief&&chief.hp<=0){
  down++;if(!save.firstBoss){save.firstBoss=true;persist()}p.prize+=routes[realm][3];collectAll();heal(Math.ceil(p.max*.20));threats=[];chief=null;bolts=[];marks=[];shake=0;fx(370,.45,1220);
- if(stage===2)finish(true);else if(stage>2){chooseMap()}else deals();return}
+ recordGate();
+ if(stage===2)finish(true);else if(stage>2){nextAct()}else deals();return}
+ if(completeGate())return;
  draftWait-=dt;if(p.xp>=p.next&&draftWait<=0){p.xp-=p.next;p.lvl++;p.next=Math.floor(4+p.lvl*3.1+p.lvl*p.lvl*.255);levelup()}
 }
 function timeStr(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
@@ -686,7 +696,7 @@ function hud(){
  if(!$('chain').hidden){content('chain','<strong>'+p.chain+'</strong> 連斬');$('chain').style.setProperty('--left',Math.ceil(p.chainT*100/2.1)+'%')}
  content('level','LV.'+p.lvl);content('hp',Math.ceil(p.hp)+' / '+p.max);
  $('health').style.width=p.hp/p.max*100+'%';$('exp').style.width=Math.min(100,p.xp/p.next*100)+'%';
- content('clock','<small>'+stageName()+'</small>'+timeStr(total)+'<div class="progress" style="width:'+Math.min(100,Math.floor(sec*1.25))+'%"></div>');content('count',icon('skull')+p.kills);
+ $('clock').className=trial?'':'climb';content('clock','<small>'+stageName()+'</small>'+(trial?timeStr(total):objective())+'<div class="progress" style="width:'+(trial?Math.min(100,Math.floor(sec*1.25)):gateProgress())+'%"></div>');content('count',icon('skull')+p.kills);
  $('tip').hidden=tipTime<=0;$('boss').hidden=!chief;
  if(chief)content('boss','<small>'+bossNames[stage%3]+' '+['Ⅰ','Ⅱ','Ⅲ'][chief.phase-1]+'　<b>'+bossHint(chief)+'</b>'+'</small><div class="bar"><div style="width:'+Math.ceil(chief.hp/chief.max*100)+'%"></div></div>');
  content('dash',icon('dash')+(p.cd>0?p.cd.toFixed(1)+' s':'月斬'));$('dash').style.opacity=p.cd>0?.58:1;

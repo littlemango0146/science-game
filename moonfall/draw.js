@@ -237,9 +237,9 @@ function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorSto
 function blit(v,x,y,z,face=1){c.save();c.translate(Math.round(x),Math.round(y));c.scale(face,1);c.drawImage(v,-Math.floor(v.width*z/2),-Math.floor(v.height*z/2),v.width*z,v.height*z);c.restore()}
 function shadow(a,w){c.fillStyle='#02051185';c.beginPath();c.ellipse(a.x,a.y+w*.69,w,.36*w,0,0,TAU);c.fill()}
 function ring(a,r,col,t){fxs.push({x:a.x,y:a.y,r,type:'ring',t,max:t,col})}
-function burst(a,col,n){for(let j=0;j<n;j++){let b=rand(0,TAU),v=rand(30,165);fxs.push({x:a.x,y:a.y,vx:cos(b)*v,vy:sin(b)*v,type:'dot',t:.28,max:.28,col:j%4?col:'#fff3ae'})}}
-function label(a,n,col,big=false){fxs.push({x:a.x+rand(-10,10),y:a.y-22,vx:rand(-16,16),vy:-53,type:'text',n,t:.59,max:.59,col,big})}
-function lineFx(a,b,col,t,w,zap=false){let pts=[[a.x,a.y]];if(zap)for(let j=1;j<7;j++)pts.push([a.x+(b.x-a.x)*j/7+rand(-10,10),a.y+(b.y-a.y)*j/7+rand(-10,10)]);pts.push([b.x,b.y]);fxs.push({type:'line',pts,col,t,max:t,w})}
+function burst(a,col,n){for(let j=0;j<n;j++){let b=visualRand(0,TAU),v=visualRand(30,165);fxs.push({x:a.x,y:a.y,vx:cos(b)*v,vy:sin(b)*v,type:'dot',t:.28,max:.28,col:j%4?col:'#fff3ae'})}}
+function label(a,n,col,big=false){fxs.push({x:a.x+visualRand(-10,10),y:a.y-22,vx:visualRand(-16,16),vy:-53,type:'text',n,t:.59,max:.59,col,big})}
+function lineFx(a,b,col,t,w,zap=false){let pts=[[a.x,a.y]];if(zap)for(let j=1;j<7;j++)pts.push([a.x+(b.x-a.x)*j/7+visualRand(-10,10),a.y+(b.y-a.y)*j/7+visualRand(-10,10)]);pts.push([b.x,b.y]);fxs.push({type:'line',pts,col,t,max:t,w})}
 const floors=document.createElement('img');floors.src='grounds.webp';
 function paintFloor(){
  if(!floors.naturalWidth)return originalFloor();
@@ -343,8 +343,8 @@ function streak(x,y,a,l,w,col){
  c.beginPath();c.moveTo(-l,0);c.lineTo(-2,w);c.lineTo(7,0);c.lineTo(-2,-w);c.closePath();c.fillStyle=fill;c.fill();c.restore()
 }
 function drawMob(m){
- if(m.lamp)return drawLamp(m);
- const h=m.k===5,x=m.x,y=m.y,sz=[68,58,77,92,76,176][m.k]*(m.elite?1.32:1),j=h?5+stage%3:m.k;
+ if(m.lamp){drawLamp(m);monsterOverlay(m);return}
+ const h=m.k===5,x=m.x,y=m.y,sz=[68,58,77,92,76,176,67,98][m.k]*(m.target?1.65:m.elite?1.32:1),j=h?5+stage%3:m.k===6?0:m.k===7?2:m.k;
  shadow({x,y:y+sz*.108},m.r*1.12);
  if(m.elite||h){
   glow(x,y,h?86:46,h?'#ff365468':'#ffb13f69');
@@ -357,8 +357,9 @@ function drawMob(m){
  if(m.rush>0)streak(x,y,m.aim,80,10,'#ff2255');
  const pace=m.k===1?2.36:h?.92:1.55;
  if(!atlas('foes',j,m.t*pace%1,x,y-3,sz,m.face,m.rush>0?.29*m.face:m.wind>0?-.13*m.face:0)){
-  blit(h?sprites['chief'+stage%3]:[sprites.skel,sprites.bat,sprites.priest,sprites.brute,sprites.wolf][m.k],x,y,h?4:2,m.face)
+  blit(h?sprites['chief'+stage%3]:[sprites.skel,sprites.bat,sprites.priest,sprites.brute,sprites.wolf][j],x,y,h?4:2,m.face)
  }
+ monsterOverlay(m);
  if(m.hurt>0){c.save();c.globalAlpha=Math.min(1,m.hurt*9);c.globalCompositeOperation='lighter';glow(x,y,m.r*1.65,'#ffffea');c.restore()}
  if(!h&&(m.k===3||m.elite)&&m.hp<m.max){c.fillStyle='#060616';c.fillRect(x-15,y-sz*.36,30,4);c.fillStyle='#ee596f';c.fillRect(x-14,y-sz*.36+1,28*m.hp/m.max,2)}
 }
@@ -470,7 +471,7 @@ function pointTo(obj,col,txt){
  let b=pos(p,a,r);c.save();c.translate(b.x,b.y);c.fillStyle=col;c.textAlign='center';c.font='bold 15px system-ui';c.fillText(txt,0,-18);c.rotate(a);c.beginPath();c.moveTo(12,0);c.lineTo(-8,-9);c.lineTo(-4,0);c.lineTo(-8,9);c.fill();c.restore()
 }
 function drawRun(){
- camX=Math.round(p.x+rand(-shake,shake));camY=Math.round(p.y+rand(-shake,shake));
+ camX=Math.round(p.x+visualRand(-shake,shake));camY=Math.round(p.y+visualRand(-shake,shake));
  c.save();c.scale(S,S);c.translate(W/2-camX,H/2-camY);
  paintFloor();
  eclipse();
@@ -492,6 +493,7 @@ function drawRun(){
  for(let b of bolts){streak(b.x,b.y,b.a,27,5,'#fc1649');circle(b.x,b.y,10,'#ff002b65');circle(b.x,b.y,6.6,'#fa3555');circle(b.x,b.y,3.8,'#fff1c7')}
  for(let f of fxs)if(f.type==='text')drawEffects(f);
  if(chief?.seal)pointTo(chief.seal,'#80ffe1','月印');for(let l of mobs)if(l.lamp)pointTo(l,'#ffe792','魂燈');
+ drawObjectives();
  if(temple)pointTo(temple,'#ffe596','神龕');if(chief)pointTo(chief,'#ff6376','首領');
  c.restore();
  let g=c.createRadialGradient(L/2,B/2,B*.24,L/2,B/2,Math.hypot(L,B)*.53);g.addColorStop(0,'#00000000');g.addColorStop(1,hitRed>0?'#ed133595':'#02071795');c.fillStyle=g;c.fillRect(0,0,L,B);
@@ -504,7 +506,7 @@ function leaves(){
 }
 function frame(now){
  let dt=Math.min(.09,Math.max(0,(now-last)/1000));last=now;real+=dt;
- if(mode==='run'){let n=Math.max(1,Math.ceil(dt*60));for(let i=0;i<n;i++)step(dt/n);hud()}
+ if(mode==='run'){simulate(dt);hud()}
  c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,L,B);
  if(p)drawRun();else leaves();
  requestAnimationFrame(frame)

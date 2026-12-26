@@ -1,0 +1,84 @@
+/* Nine Gates — indigo print, enamel chips and woodblock cards */
+:root{--paper:#f9e9c2;--coal:#121421;--red:#fc604c;--mint:#74ffd5}
+#sky:after,#overlay:before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#10051b1c 0 1px,transparent 1px 4px)}
+.en{font:900 clamp(12px,1.3vw,20px) monospace;color:#ffe9ac;letter-spacing:.31em}
+#overlay{background:radial-gradient(ellipse at 70% 20%,#284853af,#0b1724e8 57%,#0b0c1df0);backdrop-filter:blur(8px)}
+#overlay:has(.tower),#overlay:has(.relic,.pathPick),#overlay:has(.level),#overlay:has(.deal){
+ background:repeating-radial-gradient(ellipse at 25% 80%,#091e2c22 0 4px,#53978d16 5px 6px,transparent 7px 20px),radial-gradient(ellipse at 68% 32%,#266158e8,#142d39f5 60%,#0e1326f9)
+}
+#panel .eyebrow{font:bold 14px/1.3 monospace;letter-spacing:.26em;color:#9bebd4}
+#panel h1{font-weight:950;letter-spacing:.12em;text-shadow:0 4px 0 #111124;color:#fff4d5}
+#panel .sub{color:#ebeddc}
+#home .btn,#panel .btn{font-family:system-ui;border-radius:7px;box-shadow:0 5px 0 #030b18,0 6px 0 #516476;--bg:linear-gradient(#2c4055,#213144);--rim:linear-gradient(#9cb3c5,#38516e);--shape:inset(0 round 7px);font-weight:850}
+#home .btn.gold,#panel .btn.gold{color:#fff4dc;text-shadow:0 2px #983128;--bg:linear-gradient(#fc7153,#eb4f3b);--rim:linear-gradient(#ffca8c,#b93529);box-shadow:0 5px 0 #7f272b,0 7px 0 #130d1b}
+#resumeSlot{margin-top:16px}
+#resumeSlot .btn.gold{width:75%;height:44px;background:#1a544b;--bg:linear-gradient(#217664,#11564d);--rim:linear-gradient(#82ffd6,#294e48);text-shadow:none;box-shadow:0 5px #0e2228}
+#panel .row{padding-bottom:8px;row-gap:14px}
+#panel.tower{width:min(960px,100%)}
+.tower h1,:is(.relic,.pathPick) h1{font-size:clamp(27px,4.7vh,46px);margin:2px 0}
+.tower .sub,:is(.relic,.pathPick) .sub{margin:8px 0 16px}
+.nineGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 14px}
+.gate{position:relative;display:flex;align-items:center;text-align:left;overflow:hidden;border:3px solid #e3dabe;border-radius:9px;background:#192739;box-shadow:0 5px 0 #0c0e18,0 7px #36505b;height:clamp(93px,16vh,152px);isolation:isolate;animation:draw-in .4s both}
+.gate:after{content:'';position:absolute;inset:3px;box-shadow:inset 0 0 0 1px #fff3;pointer-events:none;border-radius:4px}
+.gatePic{position:relative;overflow:hidden;width:48%;height:100%;flex-shrink:0;container-type:size}
+.gatePic:before{content:'';position:absolute;left:50%;top:50%;width:max(102cqw,102cqh);aspect-ratio:1;transform:translate(-50%,-50%);background:url(gates.webp) var(--gx) var(--gy)/300% 300%;image-rendering:pixelated}
+.gate>div+div{padding:9px 5px 9px 12px}
+.gate small{font:800 13px/1.5 system-ui;color:var(--ink);white-space:nowrap}
+.gate b{display:block;color:#ffefcb;font:900 clamp(17px,1.65vw,24px)/1.4 var(--serif);margin-top:6px;white-space:nowrap}
+.gate.future{border-color:#657c84}.future .gatePic{filter:saturate(.6) brightness(.77)}
+.gate.present{border-color:#ffdf80;background:#733a33;box-shadow:0 5px #992d24,0 0 20px #ffc87a44}
+.gate.present small{color:#ffe59c}.passed{border-color:#58d4ae}.passed small{color:#80ffd8}
+.gate:nth-child(3n+2),.scrollCard:nth-child(2){animation-delay:.045s}
+.gate:nth-child(3n),.scrollCard:nth-child(3){animation-delay:.09s}
+.towerNote,.report{font-size:15px;color:#ffe8b5;margin:17px auto 15px}
+#panel:is(.relic,.pathPick){width:min(890px,100%)}
+#panel .scrollCard{clip-path:none;border-radius:12px;padding:7px;background:var(--paper);box-shadow:0 6px 0 #958565,0 9px 0 #0e1321,0 16px 20px #0006;transition:rotate .16s,translate .16s;animation:draw-in .32s backwards}
+@keyframes draw-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+#panel .scrollCard:before{background:#16233a;inset:6px;border-radius:6px}
+#panel .scrollCard:after{inset:8px;border-radius:5px;box-shadow:inset 0 0 0 1px #0004}
+#panel .gilded{background:linear-gradient(125deg,#feea87,#ec9b37,#ffeb8c,#86f5de,#ffc15c);background-size:230% 160%;animation:foil 5s infinite alternate}
+@keyframes foil{to{background-position:100% 80%}}
+#panel .gilded:before{background:#381f29}
+#panel .scene{border-radius:5px 5px 0 0}
+#panel .scene kbd{font:bold 18px monospace;box-shadow:0 3px #10172b;border-radius:4px;background:var(--tone);color:#152238}
+#panel .scene:after{background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 3px);box-shadow:inset 0 -7px 14px #19111966}
+#panel .basis{padding:5px 0;color:var(--tone)}
+#panel .treasure{background:url(relics.webp) var(--rx) var(--ry)/300% 300%;transform:scale(1.13);image-rendering:pixelated}
+#panel .cardBody h2{font-family:system-ui;font-weight:950}
+#clock.climb{font:900 17px/1.6 system-ui;border-radius:6px;box-shadow:0 3px #050c1b;border:2px solid #50747c;color:#91ffe4}
+#clock.climb small{color:#fff2c6}
+#boss{border-radius:5px}
+@media(hover:hover){
+ #panel .scrollCard:hover{rotate:-2deg;translate:0 -7px;filter:brightness(1.1);transform:none}
+ #panel .scrollCard:nth-child(2):hover{rotate:1.6deg}
+}
+@media(max-width:850px){
+ .gate{height:clamp(83px,15vh,125px)}.gate>div+div{padding:5px}
+ .gate small{font-size:12px}.gate b{font-size:16px}
+ .nineGrid{gap:11px 8px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .gate{height:auto;flex-direction:column;text-align:center;border-width:2px}
+ .gatePic{width:100%;height:clamp(58px,11vh,132px)}
+ .gate b{font-size:clamp(13px,3.8vw,20px);margin:0}.gate small{font-size:11px}
+ .tower .sub,.towerNote{font-size:13px;margin:9px 0}
+ #clock.climb{font-size:13px;left:52%;padding:5px;line-height:1.65}
+ #clock.climb small{letter-spacing:0;font:700 12px system-ui}
+ :is(.relic,.pathPick) .deck{gap:14px}
+ #panel .scrollCard{padding:5px}
+ #panel .scrollCard:before{inset:4px}
+ #panel .scrollCard .cardBody p{font-size:14px}
+ #panel .eyebrow{font-size:12px}
+}
+@media(max-height:550px){
+ #panel .eyebrow{display:none}.tower h1,:is(.relic,.pathPick) h1{font-size:22px}
+ .gate{height:clamp(53px,16vh,85px);border-width:2px}
+ .gatePic{width:40%}.gate b{font-size:15px;margin-top:1px}
+ .tower .sub,.towerNote,:is(.relic,.pathPick) .sub{margin:5px auto;font-size:13px}
+ #clock.climb{font-size:13px;padding:3px 8px}
+ #resumeSlot .btn.gold{height:10vh;font-size:4vh}
+ .gate small{font-size:11px}#panel .row{padding-top:3px}
+ :is(.relic,.pathPick) .scene{height:27vh}:is(.relic,.pathPick) .deck{margin:7px auto 12px}
+}
+@media(prefers-reduced-motion:reduce){#panel *{animation:none!important;transition:none!important}}
+

@@ -1,0 +1,74 @@
+// Run with Node.js. These tests run game logic without a renderer or persistent storage.
+const fs=require('node:fs'),path=require('node:path');
+const src=['ui','game','tower','combat','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
+const stub={style:{setProperty(){}},addEventListener(){},classList:{add(){},remove(){},toggle(){}},pause(){},play(){return Promise.resolve()},getContext(){return {fillRect(){}}},toDataURL(){}};
+const els={};const document={createElement(){return stub},getElementById(s){return els[s]??={...stub}},body:stub,addEventListener(){},querySelector(){return stub}}
+const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+function test(){
+ save.mute=true;
+ const eq=(x,y,n)=>{if(x!==y)throw Error(n+' expected '+y+' got '+x)};
+ function tick(){step(TIME_STEP);hud()}
+ for(let i=0;i<3;i++)for(let r of recipes){
+  start(i);p.l[r.a]=powers[r.a][3];p.l[r.b]=powers[r.b][3]-1;
+  eq(readyLinks().length,0,'premature');gainSkill(r.b);if(mode==='pathPick')pick(i);
+  levelup();eq(readyLinks()[0].id,r.id,'link');levelup(true);pick(0);
+  eq(p.links[0],r.id,'learn');eq(readyLinks().length,0,'repeat');tick()
+ }
+ console.log('198 link combinations OK');
+ for(let w=0;w<3;w++)for(let branch=0;branch<3;branch++){
+  start(w);p.l[0]=3;p.l[needs[w]]=1;gainSkill(needs[w]);eq(mode,'pathPick','branch');pick(branch);eq(p.path,branch,'weapon');p.relics=[0,1,2,3,4,5,6,7,8];p.swings=3;
+  spawn(3,0,50,true);tick();dash();for(let i=0;i<13;i++)tick();p.charge=100;ultimate();tick();
+  if(!Number.isFinite(p.hp))throw Error('invalid stats')
+ }
+ for(let rate of [30,60,90,120,144]){
+  start(0);keys.KeyD=true;dash();keys.KeyD=false;
+  for(let i=0;i<rate;i++)simulate(1/rate);
+  eq(+p.x.toFixed(2),159.65,'distance');eq(+total.toFixed(4),1,'clock')
+ }
+ function beat(){
+  for(let ph of [2,3]){
+   let m=chief;harm(m,1e8);eq(m.phase,ph,'gate');enemy(m,.02);
+   if(stage%3===0){p.counter=false;bolts.push({...pos(p,0,1),life:2});clearShots(10,true)}
+   if(stage%3===1){let lamps=mobs.filter(l=>l.lamp&&l.hp>0);eq(lamps.length,ph,'lamps');for(let l of lamps)harm(l,1e6);enemy(m,.02)}
+   if(stage%3===2){p.x=m.seal.x;p.y=m.seal.y;for(let i=0;i<71;i++)enemy(m,1/60)}
+   eq(m.ward,0,'broken')
+  }
+  harm(chief,1e8);p.ifr=2;tick()
+ }
+ for(hard=0;hard<3;hard++)for(let w=0;w<3;w++){
+  trial=false;start(w);
+  for(let i=0;i<9;i++){
+   eq(gateIndex(),i,'order');eq(mode,'run','enter');let g=gate();
+   if(task.seal){eq(Math.round(dist(task.seal,p)),190,'lamp range');eq(mobs.length,13,'lamp guards')}
+   let data=JSON.stringify([p.l,p.relics,p.hp,p.kills,mobs.map(m=>m.x),task.seal]);
+   home();readGate();continueGate();
+   eq(JSON.stringify([p.l,p.relics,p.hp,p.kills,mobs.map(m=>m.x),task.seal]),data,'checkpoint');
+   p.ifr=2;draftWait=9;pause();towerBoard(w,true);pauseFromBook();bestiary();resume();
+   if(g.kind==='survive'){sec=30;tick()}
+   if(g.kind==='kills'){p.kills+=g.goal;tick()}
+   if(g.kind==='seal'){for(let j=0;j<3;j++){p.x=task.seal.x;p.y=task.seal.y;task.seal.progress=1.99;tick()}}
+   if(g.kind==='duel'||g.kind==='hunt'){
+    for(let n=0;n<g.goal;n++){sec=4+n*10;tick();let m=mobs.find(m=>m.target&&m.hp>0);harm(m,1e8)}
+    tick()
+   }
+   if(g.kind==='boss'){sec=g.goal;tick();p.x=800;p.y=1200;beat()}
+   if(i%3===0){eq(mode,'relic','relic');pick(w);eq(p.relics.length,Math.floor(i/3)+1,'relic count')}
+   if(i===2||i===5){eq(mode,'deal','contract');pick(0)}
+  }
+  eq(mode,'end','clear');eq(checkpoint,null,'stale checkpoint');eq(down,3,'boss count');
+  let paid=save.souls;endless=true;nextAct();eq(gateNo(),10,'endless');finish(false,true);eq(save.souls,paid,'double payment');
+  home();loadout(true);pick(w);eq(mode,'map','trial');pick(w);sec=80;night=3;tick();beat();pick(0);eq(mode,'map','trial contract');pick(0);eq(stage,1,'trial switch');home()
+ }
+ trial=false;hard=0;start(0);
+ let shielded=spawn(3,0,120),caster=spawn(7,0,160);
+ protectFoes();eq(shielded.guardian===caster,true,'guard');
+ caster.hp=0;shielded.facing=Math.PI;
+ eq(resisted(shielded,100),44,'front');shielded.facing=0;eq(resisted(shielded,100),180,'back');
+ let wolf=spawn(4,0,120);wolf.rush=.42;wolf.aim=0;wolf.length=200;wolf.struck=new Set();
+ newAttack(wolf,1/60,120,0);eq(shielded.cracked>0,true,'wolf breaks armor');
+ pickTarget(120,0);eq(!!focusMob,true,'lock');
+ let bomb=spawn(6,0,50);harm(bomb,500);p.ifr=0;tickField(.3);eq(p.hp,p.max,'bomb tell');tickField(.53);eq(p.hp<p.max,true,'blast');
+ finish();eq(checkpoint,null,'checkpoint cleanup');
+ console.log('All 9 floors, save/restore, 54 ward breaks, trials, endless and dash timing OK');
+}
+new Function('document','addEventListener','requestAnimationFrame','innerWidth','innerHeight','devicePixelRatio','matchMedia','localStorage',src+';\n('+test.toString()+')()')(document,()=>{},()=>{},1280,800,1,()=>({matches:false}),storage)
