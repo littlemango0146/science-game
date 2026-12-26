@@ -82,3 +82,44 @@
 }
 @media(prefers-reduced-motion:reduce){#panel *{animation:none!important;transition:none!important}}
 
+
+/* Illustrated field guide and family ledger */
+#panel .treasure.charm{background-image:url(charms.webp);transform:scale(1);image-rendering:auto}
+#panel.relic .scene{container-type:size;background:#090f21}
+#panel.relic .scene>.treasure{width:min(100cqw,100cqh);height:auto;min-width:0;min-height:0;transform:none}
+#panel.relic .scene>.charm{mask-image:radial-gradient(ellipse,#000 63%,transparent 73%)}
+#panel:is(.manual,.fieldBook,.relic){width:min(970px,100%)}
+#panel:is(.manual,.fieldBook) h1{font-size:clamp(26px,4.4vh,44px)}
+.creatures,.families{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px auto 20px}
+.creatures article,.families article,.elements{display:flex;align-items:center;text-align:left;background:linear-gradient(120deg,#1e3047,#0b1528);border:1px solid #485b71;box-shadow:0 4px #07111d;border-radius:8px;padding:8px 15px;color:#d4e4f2;line-height:1.55;font-size:15px}
+.creatures strong,.families strong{display:block;color:#ffdd93;font-weight:900;font-size:18px}
+.creatures i{flex:none;width:84px;aspect-ratio:1;margin-right:10px;background:url(foes.webp?v=7) 0% var(--row)/1000% 1000%;animation:codex 1s steps(10) infinite}
+@keyframes codex{to{background-position-x:111.111111%}}
+.families{grid-template-columns:repeat(3,1fr);gap:14px}
+.elements,.families article{display:block;font-size:14px}
+.elements{line-height:1.8}
+.families article{border-color:color-mix(in srgb,var(--ink) 45%,#152235)}
+.families strong,.families .lit,.trio .owned{color:var(--ink)}
+.trio{display:flex;justify-content:space-around;gap:6px;margin:4px 0 7px;text-align:center}
+.trio>div{flex:1}
+.trio .artTile{display:block;max-width:60px;margin:4px auto 5px;border-radius:8px}
+.trio .owned i{outline:2px solid var(--ink)}
+.families .trio .treasure{transform:none!important}
+@media(max-width:780px){
+ .creatures{grid-template-columns:1fr}
+ .creatures i{width:63px}
+ .families{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .creatures article,.families article{padding:7px 10px;font-size:14px}
+}
+@media(max-width:570px){
+ .families{grid-template-columns:1fr}
+ #panel .elements{padding:10px;font-size:14px}
+ #panel.relic .scene{min-height:100px}
+ #panel.relic .basis{text-align:left}
+}
+
+.scar{color:#ff887e;font-weight:900}#hp{white-space:nowrap}
+#hp .scar{position:absolute;display:block;top:calc(100% + 5px);left:0;background:#130b22e8;border:1px solid #ec7966;padding:4px 8px;border-radius:4px;font:700 13px system-ui}
+@media(max-width:720px),(max-height:550px){
+ #hp .scar{top:calc(100% + 2px);font:800 12px/1 system-ui;padding:2px 6px}
+}

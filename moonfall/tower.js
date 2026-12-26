@@ -7,9 +7,9 @@ const gates=[
  {name:'冰燈渡口',zone:1,kind:'seal',goal:3,pack:[0,1,2,0,2,1],hint:'依次守住三座月燈。每座累積站滿 2 秒，離圈保留進度。'},
  {name:'霜甲鐵陣',zone:1,kind:'hunt',goal:3,pack:[0,0,2,3,4,1],hint:'重甲鬼蓄力時鎖定朝向。繞背或誘使赤狼撞破防禦。'},
  {name:'千燈妖姬',zone:1,kind:'boss',goal:12,pack:[0,1,2,0,1],hint:'優先擊破所有金色魂燈。點擊敵人或按 Tab 鎖定。'},
- {name:'熔岩破城',zone:2,kind:'kills',goal:110,pack:[0,0,1,6,6,4,3],hint:'斬妖 110 隻。引爆火鬼，敵人同樣會受爆風傷害。'},
- {name:'雙鬼守關',zone:2,kind:'duel',goal:2,pack:[0,1,2,6,4,0],hint:'擊破結界師與重甲鬼。先打紫色結界師可解除護陣。'},
- {name:'月蝕鬼王',zone:3,kind:'boss',goal:15,pack:[0,1,4,0,2],hint:'避開旋轉光束，結界出現時站進青色月印破盾。'}
+ {name:'熔岩破城',zone:2,kind:'kills',goal:110,pack:[0,0,1,6,6,4,3],hint:'斬妖 110 隻。沿交錯火線的空隙移動，引爆火鬼清場。'},
+ {name:'雙鬼守關',zone:2,kind:'duel',goal:2,pack:[0,1,2,6,4,0],hint:'擊破結界師與重甲鬼。一鬼倒下，另一隻會狂暴。'},
+ {name:'月蝕鬼王',zone:3,kind:'boss',goal:15,pack:[0,1,4,0,2],hint:'守住青色月印破盾，避開赤色月蝕環。'}
 ];
 const relics=[
  ['疾風羽',7,'移速 +12%。移動時自動攻擊頻率額外 +15%。'],
@@ -80,10 +80,10 @@ function continueGate(){
  let d=checkpoint;trial=false;hard=d.hard;start(d.chosen,0,d)
 }
 function initGate(){
- focusMob=null;p.block=hasRelic(8);p.lightning=0;
+ initSpirits();focusMob=null;p.block=hasRelic(8);p.lightning=0;
  task={startKills:p.kills,kills:0,spawned:0,progress:0,event:0,timer:1,seal:null,done:false};
  if(trial)return;
- p.dashFrom=null;saveGate();
+ p.dashFrom=null;saveGate();if(hasRelic(15))heal(8);
  const g=gate();
  if(g.kind==='seal')placeSeal();
  notify('第 '+gateNo()+' 關　'+g.name+'　·　'+g.hint,4.2)
@@ -105,21 +105,14 @@ function gateProgress(){
  return Math.min(100,Math.floor(v/g.goal*100))
 }
 function relicArt(id){
+ if(id>=9)return '<i class="artTile treasure charm" style="--rx:'+id%3*50+'%;--ry:'+([0,47,100][Math.floor(id/3)-3])+'%"></i>';
  let row=Math.floor(id/3);
  return '<i class="artTile treasure" style="--rx:'+id%3*50+'%;--ry:'+([0,47,100][row])+'%"></i>'
 }
 function relicDraft(){
- let ids=relics.map((_,i)=>i).filter(i=>!hasRelic(i));
- if(!ids.length){enterGate();return}
- let items=[];
- while(ids.length&&items.length<3){
-  let id=ids.splice(Math.floor(roll('loot')*ids.length),1)[0],[n,tile,d]=relics[id];
-  items.push({n,tile,d,relic:id,c:['#7ff3d3','#ffcc75','#ceafff'][items.length],tag:'遺物　◆　此局有效',hint:'帶入下一關',fn:()=>{
-   p.relics.push(id);if(id===1){p.dmg*=1.35;p.armor*=1.2}
-   enterGate()
-  }})
- }
- show('relic','收取遺物','RELIC　/　'+pad(gateNo()-1),'第 '+(gateNo()-1)+' 關突破　·　三選一，保留至本局結束',cardDeck(items))
+ let items=draftRelics().map(relicOption);
+ if(!items.length){enterGate();return}
+ show('relic','收取遺物','RELIC　/　'+pad(gateNo()-1),'第 '+(gateNo()-1)+' 關突破　·　三選一，同系遺物可疊加兩件及三件效果',cardDeck(items))
 }
 function recordGate(){
  if(!trial){save.gates=Math.max(save.gates||0,Math.min(9,gateNo()));persist()}
@@ -135,10 +128,11 @@ function completeGate(){
 }
 function spawnCaptain(k,a){
  let m=spawn(k,a,235,true);
- m.target=true;m.max=m.hp=Math.round((gate().kind==='duel'?1920:265+stage*275)*(1+hard*.45)*(1+Math.floor(stage/3)*1.3));
+ m.target=true;m.max=m.hp=Math.round((gate().kind==='duel'?3440:265+stage*275)*(1+hard*.45)*(1+Math.floor(stage/3)*1.3));
  m.r+=4;task.spawned++;return m
 }
 function towerWave(dt){
+ if(stage%3===2)lateWave(dt);
  let g=gate(),act=stage%3;
  if(g.kind==='boss'&&sec>=g.goal&&!chief){
   chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));notify('首領現身　'+g.name);fx(115,.65,35,.28)
@@ -184,7 +178,7 @@ function bestiary(){
   '靠近或死亡後延時爆炸，爆風也能炸傷其他敵人。',
   '紫圈內的同伴減傷 48%。點選結界師優先攻擊。'
  ];
- show('fieldBook','妖怪圖鑑','FIELD GUIDE','點選目標或按 Tab 鎖定，點空地取消。', '<div class="sheet">'+entries.map((d,i)=>'<p><strong>'+foeNames[i]+'</strong>　'+d+'</p>').join('')+'</div>',button('返回暫停','pauseFromBook()')+button('繼續遊戲','resume()','sword',true),pauseFromBook)
+ show('fieldBook','妖怪圖鑑','FIELD GUIDE','點選目標或按 Tab 鎖定，點空地取消。', '<div class="creatures">'+entries.flatMap((d,i)=>(i===5?[5,6,7]:[foeRow(i)]).map(j=>'<article><i style="--row:'+j*100/9+'%"></i><div><strong>'+(i===5?bossNames[j-5]:foeNames[i])+'</strong><p>'+(i===5?instructions[j-5]+'，擊破結界。':d)+'</p></div></article>')).join('')+'</div>',button('返回暫停','pauseFromBook()')+button('繼續遊戲','resume()','sword',true),pauseFromBook)
 }
 readGate();refreshMenu()
 

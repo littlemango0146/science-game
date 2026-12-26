@@ -42,6 +42,11 @@ function protectFoes(){
 }
 function resisted(m,v){
  if(m.guardian?.hp>0)v*=.52;
+ if(m.exposed>total)v*=1.25;
+ if(p.hp<p.max*.5&&hasRelic(13))v*=1.4;
+ if((m.elite||m.k===5)&&setBonus(1))v*=1.22;
+ if(m.hp<m.max*.5&&setBonus(1,3))v*=1.3;
+ if(m.slow>0&&setBonus(2))v*=1.3;
  if(m.k===3&&!(m.cracked>0)){
   let front=cos(angle(m,p)-m.facing);
   if(front>.48)v*=.44;else if(front<-.25)v*=1.8
@@ -131,9 +136,10 @@ function monsterOverlay(m){
   else{c.beginPath();c.arc(0,0,m.r+14,m.facing-1.07,m.facing+1.07);c.lineWidth=7;c.strokeStyle='#372920';c.stroke();c.lineWidth=4;c.strokeStyle='#ffda78';c.stroke()}
   c.restore()
  }
- if(m.k===7){circle(m.x,m.y,180,'#c27cff15');circle(m.x,m.y,180,'#cf88ff99',2);atlas('skills',4,m.t%1,m.x,m.y,112,1,m.t)}
+ if(m.k===7){circle(m.x,m.y,180,'#c27cff15');circle(m.x,m.y,180,'#cf88ff99',2)}
  if(m.guardian?.hp>0)circle(m.x,m.y,m.r+9,'#d7a4ffb9',1.8);
- if(m.k===6){glow(m.x,m.y,42,'#ff6325d0');atlas('skills',3,m.t%1,m.x,m.y,82)}
+ if(m.k===6)circle(m.x,m.y+11,16,'#ff793b8a',2)
+ if(m.enraged)circle(m.x,m.y,m.r+18,"#ff5448",4);
  if(m.target){
   circle(m.x,m.y,m.r+12,'#ffc34b',2);
   c.save();c.textAlign='center';c.font='bold 14px system-ui';c.fillStyle='#06142ce6';c.fillRect(m.x-39,m.y-81,78,24);
@@ -155,7 +161,7 @@ function drawObjectives(){
  for(let m of mobs)if(m.target&&m.hp>0)pointTo(m,'#ffda78',foeNames[m.k])
 }
 function aftermath(m){
- if(m.target){task.kills++;energy(8);fx(380,.22,720,.06)}
+ if(m.target){task.kills++;if(!trial&&gate().kind==='duel'&&task.kills===1)enrageTwin();energy(8);fx(380,.22,720,.06)}
  if(m.k===6)danger('disc',m,99,.82,.22,20,{bomb:true,col:'#ff843c'});
  if(hasRelic(7)&&m.slow>0)flares.push({x:m.x,y:m.y,t:.15});
 }
@@ -163,6 +169,7 @@ function deathReport(){
  let hits=Object.entries(p.hits).sort((a,b)=>b[1]-a[1]);
  return '<div class="report">'+(trial?'自由試煉':'第 '+gateNo()+' 關　'+gate().name)+'　·　'+(p.hp<=0?'致命傷來自 '+p.lastSource:'存活 '+timeStr(total))+
  (hits.length?'<div>主要受傷來源　'+hits.slice(0,3).map(([k,v])=>k+' '+v).join('　')+'</div>':'')+
+ (!trial?'<div>融爆 '+p.reactions[0]+'　雷火 '+p.reactions[1]+'　霜鎖 '+p.reactions[2]+'</div>':'')+
  (p.relics.length?'<div>遺物　'+p.relics.map(id=>relics[id][0]).join('、')+'</div>':'')+'</div>'
 }
 
@@ -195,7 +202,7 @@ function pathAttack(a,m){
   if(p.path===0&&p.swings%3===0)for(let i=0;i<4;i++)projectile(a+Math.PI/4+i*Math.PI/2,true);
   if(p.path===2&&p.swings%4===0){
    ring(p,164,'#89e9ff',.4);
-   for(let b of mobs)if(dist(p,b)<164+b.r){b.slow=1.5;if(b.k!==5)b.frozen=.8}
+   for(let b of mobs)if(dist(p,b)<164+b.r){imbue(b,2);b.slow=1.5;if(b.k!==5)b.frozen=.8}
   }
  }
  if(chosen===1){
@@ -203,7 +210,7 @@ function pathAttack(a,m){
   if(p.path===1&&p.swings%4===0){projectile(a);Object.assign(arrows.at(-1),{power:128,speed:735,left:14});lineFx(p,pos(p,a,510),'#ffc36d',.13,3)}
  }
  if(chosen===2){
-  if(p.path===0&&(m.k===5||m.elite)){lineFx(pos(m,-1.7,210),m,'#fff093',.26,4,true);harm(m,84)}
+  if(p.path===0&&(m.k===5||m.elite)){lineFx(pos(m,-1.7,210),m,'#fff093',.26,4,true);strike(m,84,4)}
   if(p.path===2&&p.swings%4===0){blast(p,130,38,'#a4a8ff');if(!chief?.ward)clearShots(100)}
  }
 }

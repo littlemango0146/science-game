@@ -263,11 +263,12 @@ function paintFloor(){
 }
 function drawField(){
  for(let h of threats){
-  let warn=h.t<0,u=warn?1+h.t/h.delay:h.t/h.life,r=h.r,tone=h.col;
+  if(h.tide&&h.t< -h.tell)continue;
+  let warn=h.t<0,u=warn?1+h.t/(h.tell||h.delay):h.t/h.life,r=h.r,tone=h.col;
   c.save();c.translate(h.x,h.y);c.rotate(h.a);
   c.strokeStyle=warn?tone:'#fff1d2';c.lineWidth=warn?2:3;
   c.fillStyle=tone+(warn?(u>.78?'66':'37'):'b8');
-  if(h.type==='line'){
+  if(h.type==='annulus'){drawMoonRing(h,u,warn)}else if(h.type==='line'){
    let n=h.len;
    c.fillRect(-n,-r,n*2,r*2);c.strokeRect(-n,-r,2*n,2*r);
    if(warn){
@@ -327,7 +328,7 @@ function originalFloor(){
 // Transparent orthographic passes rendered in Blender. Angles in world space.
 const sheets={};
 for(const [id,n,cell] of [['hero',12,220],['foes',10,152],['skills',12,232]]){
- let img=document.createElement('img');img.decoding='async';img.src=id+'.webp';sheets[id]={img,n,cell}
+ let img=document.createElement('img');img.decoding='async';img.src=id+'.webp'+(id==='foes'?'?v=7':'');sheets[id]={img,n,cell}
 }
 function atlas(key,row,phase,x,y,size,face=1,angle=0){
  const {img,n,cell}=sheets[key];if(!img.naturalWidth)return false;
@@ -342,9 +343,10 @@ function streak(x,y,a,l,w,col){
  let fill=c.createLinearGradient(-l,0,4,0);fill.addColorStop(0,col+'00');fill.addColorStop(.85,col+'b8');fill.addColorStop(1,'#ffffff');
  c.beginPath();c.moveTo(-l,0);c.lineTo(-2,w);c.lineTo(7,0);c.lineTo(-2,-w);c.closePath();c.fillStyle=fill;c.fill();c.restore()
 }
+function foeRow(k){return k===5?5+stage%3:k>=6?k+2:k}
 function drawMob(m){
  if(m.lamp){drawLamp(m);monsterOverlay(m);return}
- const h=m.k===5,x=m.x,y=m.y,sz=[68,58,77,92,76,176,67,98][m.k]*(m.target?1.65:m.elite?1.32:1),j=h?5+stage%3:m.k===6?0:m.k===7?2:m.k;
+ const h=m.k===5,x=m.x,y=m.y,sz=[68,58,77,92,76,176,67,98][m.k]*(m.target?1.65:m.elite?1.32:1),j=foeRow(m.k);
  shadow({x,y:y+sz*.108},m.r*1.12);
  if(m.elite||h){
   glow(x,y,h?86:46,h?'#ff365468':'#ffb13f69');
@@ -357,9 +359,9 @@ function drawMob(m){
  if(m.rush>0)streak(x,y,m.aim,80,10,'#ff2255');
  const pace=m.k===1?2.36:h?.92:1.55;
  if(!atlas('foes',j,m.t*pace%1,x,y-3,sz,m.face,m.rush>0?.29*m.face:m.wind>0?-.13*m.face:0)){
-  blit(h?sprites['chief'+stage%3]:[sprites.skel,sprites.bat,sprites.priest,sprites.brute,sprites.wolf][j],x,y,h?4:2,m.face)
+  blit(h?sprites['chief'+stage%3]:[sprites.skel,sprites.bat,sprites.priest,sprites.brute,sprites.wolf][j]||(m.k===6?sprites.skel:sprites.priest),x,y,h?4:2,m.face)
  }
- monsterOverlay(m);
+ monsterOverlay(m);sigil(m);
  if(m.hurt>0){c.save();c.globalAlpha=Math.min(1,m.hurt*9);c.globalCompositeOperation='lighter';glow(x,y,m.r*1.65,'#ffffea');c.restore()}
  if(!h&&(m.k===3||m.elite)&&m.hp<m.max){c.fillStyle='#060616';c.fillRect(x-15,y-sz*.36,30,4);c.fillStyle='#ee596f';c.fillRect(x-14,y-sz*.36+1,28*m.hp/m.max,2)}
 }

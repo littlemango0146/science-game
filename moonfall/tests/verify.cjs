@@ -1,6 +1,6 @@
 // Run with Node.js. These tests run game logic without a renderer or persistent storage.
 const fs=require('node:fs'),path=require('node:path');
-const src=['ui','game','tower','combat','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
+const src=['ui','game','tower','combat','spirits','eclipse','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
 const stub={style:{setProperty(){}},addEventListener(){},classList:{add(){},remove(){},toggle(){}},pause(){},play(){return Promise.resolve()},getContext(){return {fillRect(){}}},toDataURL(){}};
 const els={};const document={createElement(){return stub},getElementById(s){return els[s]??={...stub}},body:stub,addEventListener(){},querySelector(){return stub}}
 const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
@@ -70,5 +70,47 @@ function test(){
  let bomb=spawn(6,0,50);harm(bomb,500);p.ifr=0;tickField(.3);eq(p.hp,p.max,'bomb tell');tickField(.53);eq(p.hp<p.max,true,'blast');
  finish();eq(checkpoint,null,'checkpoint cleanup');
  console.log('All 9 floors, save/restore, 54 ward breaks, trials, endless and dash timing OK');
+ // Ascending and descending element orders, mark expiry, ward immunity, single deduplicated proc.
+ for(let [a,b,index] of [[1,2,0],[1,4,1],[2,4,2]]){
+  for(let [first,last] of [[a,b],[b,a]]){
+   start(1);mobs=[];let m=spawn(3,0,45);m.hp=m.max=1e5;
+   let other=spawn(3,0,94);other.hp=other.max=1e5;
+   imbue(m,first);imbue(m,first);eq(m.hp,1e5,'repeat');
+   imbue(m,last);eq(p.reactions[index],1,'reaction');
+   imbue(m,first);eq(m.mark,0,'cooldown');
+   if(index===0)eq(other.cracked,2.5,'blast');
+   if(index===1)eq(other.hp<other.max,true,'arc');
+   if(index===2){eq(m.exposed,3,'expose');eq(m.frozen,1.2,'freeze')}
+   total=1;imbue(m,first);total=4.01;imbue(m,last);eq(p.reactions[index],1,'expired')
+  }
+ }
+ eq(new Set(families.flatMap(f=>f[1])).size,18,'families');
+ for(let i=0;i<6;i++)for(let skip=0;skip<3;skip++){
+  start(0);let ids=families[i][1];
+  for(let j=1;j<=3;j++){
+   claimRelic(ids[(skip+j)%3]);nextStage();eq(p.sets[i],j,'set bonus');
+   let hp=p.hp,deck=draftRelics();eq(deck.length,3,'draft');eq(new Set(deck).size,3,'duplicates');
+   eq(deck.some(hasRelic),false,'owned');
+   if(j<3)eq(deck.some(id=>clan(id)===i),true,'guaranteed family');
+   home();readGate();continueGate();eq(p.hp,hp,'no double healing');eq(p.sets[i],j,'restore clan');
+   eq(deck.join(),draftRelics().join(),'seed');
+   p.swings=59;p.atk=0;p.ifr=0;damage(10);tick();dash();for(let x=0;x<13;x++)tick();
+   p.charge=100;ultimate();tick();eq(Number.isFinite(p.hp),true,'family stats')
+  }
+ }
+ start(1);delete checkpoint.hero.reactions;delete checkpoint.hero.sets;continueGate();
+ eq(p.reactions.join(),'0,0,0','v6 legacy checkpoint');
+ stage=2;round=1;enterGate();sec=3;tick();
+ let twins=mobs.filter(b=>b.target);
+ eq(twins.length,2,'twins');harm(twins[0],1e6);eq(twins[1].enraged,true,'revenge');
+ eq(eclipseDamage(20),20,'first hit');eq(eclipseDamage(20),25,'scar');eclipseDamage(20);eq(eclipseDamage(20),35,'cap');
+ total+=5.1;lateWave(.1);eq(task.scars,0,'expired scars');
+ round=2;enterGate();sec=15;tick();chief.eclipseCD=0;moonBrain(chief,.1);
+ let ann=threats.find(h=>h.type==='annulus');
+ eq(inside(ann,ann),false,'safe center');eq(inside(ann,pos(ann,0,225)),true,'red ring');eq(inside(ann,pos(ann,0,390)),false,'safe exterior');
+ harm(chief,1e8);eq(threats.length,0,'fair shield');imbue(chief,1);eq(!!chief.mark,false,'ward immunity');
+ eclipseDamage(20);release(chief,true);eq(task.scars,0,'cleanse');
+ trial=true;start(0);stage=2;eq(eclipseDamage(20),20,'free trial');imbue(mobs[0],1);eq(!!mobs[0].mark,false,'trial rules');
+ console.log('All six element orders, relic sets, old checkpoint, twins, moon ring and scars OK');
 }
 new Function('document','addEventListener','requestAnimationFrame','innerWidth','innerHeight','devicePixelRatio','matchMedia','localStorage',src+';\n('+test.toString()+')()')(document,()=>{},()=>{},1280,800,1,()=>({matches:false}),storage)

@@ -35,6 +35,7 @@ function nova(o,delay,speed){
 }
 function inside(h,o){
  let d=dist(h,o),ang=angle(h,o)-h.a;
+ if(h.type==='annulus')return d>=h.inner&&d<=h.r;
  if(h.type==='line')return Math.abs(sin(ang)*d)<=h.r&&Math.abs(cos(ang)*d)<=h.len;
  if(h.type==='ring')return Math.abs(d-(36+Math.max(0,h.t)*h.speed))<=h.r;
  return d<=h.r&&(h.type!=='fan'||cos(ang)>=cos(h.arc))
@@ -64,12 +65,12 @@ function tickField(dt){
   let old=h.t;h.t+=dt;
   if(h.t<0){if(h.ice&&inside(h,p))p.chill=true;continue}
   if(old<0){if(h.bomb){
-    for(let b of mobs)if(b.hp>0&&dist(h,b)<h.r+b.r)harm(b,185,170,angle(h,b));
+    for(let b of mobs)if(b.hp>0&&dist(h,b)<h.r+b.r)strike(b,185,1,170,angle(h,b));
     ring(h,h.r,'#ffb346',.28)
    }
    if(h.type==='disc')burst(h,h.col,12);if(h.lava||h.type==='fan')shake=Math.max(shake,3)}
   h.a+=h.spin*(h.t-Math.max(0,old));
-  if(!h.spent&&inside(h,p)&&p.ifr<=0){damage(h.dmg*(h.terrain?1-.05*save.levels[9]:1),h.terrain?routes[realm][0]:h.bomb?'火鬼爆炸':h.type==='fan'&&!chief?'重甲重擊':chief?.moveName||'衝擊波');h.spent=!h.lava}
+  if(!h.spent&&inside(h,p)&&p.ifr<=0){damage(h.dmg*(h.terrain?1-.05*save.levels[9]:1),h.source||(h.terrain?routes[realm][0]:h.bomb?'火鬼爆炸':h.type==='fan'&&!chief?'重甲重擊':chief?.moveName||'衝擊波'));h.spent=!h.lava}
  }
  threats=threats.filter(h=>h.t<h.life)
 }
@@ -84,7 +85,7 @@ function shield(m){
  ring(m,145,'#ffd674',.53);fx(130,.4,530,.17,'triangle');
  if(k===0){radial(m,12,angle(m,p),166);p.cd=0}
  if(k===1)m.summon=true;
- if(k===2)m.seal={...pos(p,angle(m,p)+1.4,132),progress:0};
+ if(k===2){m.eclipseCD=1.2;m.seal={...pos(p,angle(m,p)+1.4,132),progress:0}};
  notify(instructions[k]+'　·　破盾可令首領暈眩',2.2)
 }
 function release(m,success){
@@ -92,7 +93,7 @@ function release(m,success){
  for(let l of mobs)if(l.lamp)l.hp=0;
  m.cd=.85;m.special=.22;
  if(success){
-  m.stun=1.4;bolts=[];if(!trial){heal(5);p.atk=0;}energy(15);burst(m,'#ffd86e',30);lineFx(p,m,'#fee291',.35,5,true);notify(trial?'結界破碎　·　首領暈眩':'破盾　◆　傷害 +32%　回復 5 點生命',1.45)
+  m.stun=1.4;bolts=[];if(!trial){clearScar();heal(5);p.atk=0;if(setBonus(3,3))p.block=true;}energy(15);burst(m,'#ffd86e',30);lineFx(p,m,'#fee291',.35,5,true);notify(trial?'結界破碎　·　首領暈眩':'破盾　◆　傷害 +32%　回復 5 點生命',1.45)
  }else{
   radial(m,16,angle(m,p),180);nova(m,.62,222);notify('結界爆發　·　衝過震波',1.6)
  }
@@ -121,6 +122,7 @@ function wardTick(m,dt,k,a){
 function bossBrain(m,dt){
  let k=stage%3,ph=m.phase,a=angle(m,p),d=dist(m,p),speed=1+.09*hard+.08*(ph-1);
  if(m.ward>0)return wardTick(m,dt,k,a);
+ if(!trial&&k===2)moonBrain(m,dt);
  if(m.stun>0){m.stun-=dt;m.cd+=dt;m.special+=dt;return}
  if(m.wind>0){m.wind-=dt;if(m.wind<=0)m.rush=.36;return}
  if(m.rush>0){
@@ -286,13 +288,13 @@ function pulseLink(r,at){
  try{
   const foe=nearest(p,530),target=r.a===2||r.a===4||r.a===9?at:foe||at;
   const gold='#ffe8a3',blue='#89faff',purple='#e5b7ff';
-  const flashAt=(a,rad,n,c)=>blast(a,rad,n,c);
+  const flashAt=(a,rad,n,c)=>blast(a,rad,n,c,c==='#ff7945'?1:c==='#7aeaff'?2:0);
   const swordBurst=(a,n)=>{
     fxs.push({type:'slash',x:a.x,y:a.y,r:155,a:total,full:true,t:.385,max:.385,flip:0});
     flashAt(a,155,n,'#bf87ff')
   };
   const radial=(a,n)=>{for(let i=0;i<n&&arrows.length<108;i++)projectile(TAU*i/n+total,true,a)};
-  const smite=(m,n)=>{lineFx({x:m.x-42,y:m.y-238},m,purple,.3,2.4,true);harm(m,n)};
+  const smite=(m,n)=>{lineFx({x:m.x-42,y:m.y-238},m,purple,.3,2.4,true);strike(m,n,4)};
   const guard=t=>{clearShots(176);p.ifr=Math.max(p.ifr,t);ring(p,176,gold,.42)};
   const moon=a=>flashAt(a,154,120,'#bf87ff');
   const hp=n=>{heal(n);label(p,'+'+n,'#83ffa4')};
@@ -523,13 +525,13 @@ function nearest(a,limit=1e6,skip=null){if(a===p&&focusMob?.hp>0&&!(focusMob.war
 function dash(){
  if(mode!=='run'||p.cd>0||p.rush>0)return;
  let [x,y]=direction();if(!x&&!y){let m=nearest(p);let a=m?angle(p,m):p.face===1?0:Math.PI;x=cos(a);y=sin(a)}
- p.dx=x;p.dy=y;p.rush=.155;p.ifr=Math.max(p.ifr,.28);p.cd=Math.max(.65,2.4-.12*save.levels[2]-.22*p.l[8]-(p.pulse?.2:0));p.hit=new Set();p.counter=false;p.dashFrom={x:p.x,y:p.y};fx(4900,.21,240,.42,'noise');fx(410,.16,64,.1)
+ p.dx=x;p.dy=y;p.rush=.155;p.ifr=Math.max(p.ifr,.28);p.cd=Math.max(.65,2.4-.12*save.levels[2]-.22*p.l[8]-(p.pulse?.2:0)-(hasRelic(12)?.35:0)-(setBonus(0,3)?.35:0));p.hit=new Set();p.counter=false;p.dashFrom={x:p.x,y:p.y};fx(4900,.21,240,.42,'noise');fx(410,.16,64,.1)
 }
 function clearShots(r,counter=false){
  let reflected=false;
  for(let b of bolts)if(b.life>0&&dist(p,b)<r){b.life=0;burst(b,'#9effff',5);reflected=true}
  if(counter&&reflected&&!p.counter){p.counter=true;p.cd=0;energy(22);
- if(hasRelic(4)){let b=nearest(p,490);if(b){lineFx(p,b,'#dd9bff',.27,5,true);harm(b,180)}}
+ if(!trial){let b=nearest(p,490);if(b){lineFx(p,b,'#dd9bff',.27,5,true);imbue(b,4);if(hasRelic(4))harm(b,180)}}
  if(p.sealId===2){for(let j=0;j<8;j++)projectile(j*TAU/8+total,true);label(p,'反月','#9affff')}
  if(chief?.ward>0&&stage%3===0)release(chief,true);
  else label(p,'破彈！','#9effff');fx(1100,.23,1850,.12);shake=5}
@@ -537,8 +539,8 @@ function clearShots(r,counter=false){
 function ultimate(){
  if(mode!=='run'||p.charge<100)return;
  if(hasRelic(6)){p.cd=0;for(let i=0;i<8;i++)projectile(TAU*i/8,true)}
- p.charge=0;p.ifr=Math.max(p.ifr,1.15);boost=2.65;flash=.26;shake=9;bolts=[];marks=[];ring(p,650,'#e1faff',.6);
- for(let m of mobs){if(dist(p,m)<Math.max(W,H)*.65+60){harm(m,155+p.lvl*11);lineFx(pos(m,-.8,73),pos(m,2.34,73),'#edffff',.43,4)}}
+ p.charge=hasRelic(17)?20:0;if(hasRelic(17))p.frenzy=Math.max(p.frenzy,total+4);p.ifr=Math.max(p.ifr,1.15);boost=2.65;flash=.26;shake=9;bolts=[];marks=[];ring(p,650,'#e1faff',.6);
+ for(let m of mobs){if(dist(p,m)<Math.max(W,H)*.65+60){strike(m,155+p.lvl*11,4);lineFx(pos(m,-.8,73),pos(m,2.34,73),'#edffff',.43,4)}}
  fx(145,.65,26,.36);fx(7500,.48,40,.75,'noise');notify('奧義  ·  月蝕',1.8)
 }
 const specs=[[22,40,12,10],[14,78,10,9],[42,37,14,13],[104,26,20,19],[48,42,16,14],null,[32,65,10,12],[88,39,14,17]];
@@ -546,6 +548,7 @@ function spawn(k,a=rand(0,TAU),r=null,elite=false){
  let s=stage%3,base=specs[k]||[ [4800,10300,19800][s]*(1+Math.floor(stage/3)*1.6),40+4*s,24,34],hp=base[0]*(k===5?1:1.07+stage*.78+sec*.007)*[1,1.55,2.1][hard]*(elite?3:1);
  let at=pos(p,a,r??Math.min(570,Math.min(W*.54/(Math.abs(cos(a))+.001),H*.54/(Math.abs(sin(a))+.001)))+29);
  let m={...at,k,side:cos(a*3)>0?1:-1,facing:a+Math.PI,cracked:0,slam:0,elite,hp,max:hp,speed:base[1]*rand(.9,1.15)*[1,1.18,1.35][hard]*(1.14+stage*.09),dmg:base[2],r:base[3]*(elite?1.35:1),t:rand(0,6),slow:0,hurt:0,cd:rand(.9,2.3),special:3,wind:0,rush:0,bumpX:0,bumpY:0,blade:0,face:1};
+ if(k===5&&s===2&&!trial){m.max=m.hp=Math.round(hp*1.35)}
  if(k===5){m.gates=[.68,.34];m.phase=1;m.pattern=m.stun=m.chain=0;m.ward=0;m.cd=.45;m.special=.68}mobs.push(m);return m
 }
 function wave(dt){
@@ -588,6 +591,8 @@ function harm(m,n,k=0,a=0){
  if(m.hp<=0){
  aftermath(m);p.kills++;if(p.kills%12===0)dispatch(6,p);p.chain=p.chainT>0?p.chain+1:1;p.chainT=2.1;p.maxChain=Math.max(p.maxChain,p.chain);
  if(p.chain%40===0){energy(14);fx(500,.2,850,.065);label(p,'連斬 +14%','#ffcb77',true)}
+ if(setBonus(3)&&p.kills%25===0)heal(5);
+ if(setBonus(5)&&p.kills%6===0)flares.push({x:m.x,y:m.y,t:.15});
  if(p.leech&&p.kills%10===0)heal(p.leech);energy((1.4+p.l[11]*.45)*p.gain);
  gems.push({x:m.x,y:m.y,value:m.elite?6:m.k===3?3:1,red:false});
  if(roll()<(m.elite?.32:.005))gems.push({x:m.x+12,y:m.y,red:true});
@@ -599,40 +604,49 @@ function harm(m,n,k=0,a=0){
 function damage(n,source='妖術'){
  if(p.ifr>0||p.hp<=0)return;
  if(p.block){p.block=false;p.ifr=.8;blast(p,130,35,'#ffd56a');label(p,'金剛印','#ffd56a');return}
- let d=Math.round(n*[1,1.3,1.65][hard]*p.armor*(1-p.l[7]*.12));p.hits[source]=(p.hits[source]||0)+d;p.lastSource=source;p.hp-=d;p.chainT=0;p.ifr=.61;shake=7;hitRed=.34;label(p,'−'+d,'#ff7070',true);fx(210,.24,39,.2,'triangle');fx(1300,.16,150,.22,'noise');
+ let d=Math.round(eclipseDamage(n)*[1,1.3,1.65][hard]*p.armor*(1-p.l[7]*.12));p.hits[source]=(p.hits[source]||0)+d;p.lastSource=source;p.hp-=d;p.chainT=0;p.ifr=.61;shake=7;hitRed=.34;label(p,'−'+d,'#ff7070',true);fx(210,.24,39,.2,'triangle');fx(1300,.16,150,.22,'noise');
+ if(hasRelic(14)&&p.hp>0)frostBloom(p,165,1);
  if(p.hp<=0&&p.sealId===1&&!p.savedLife){p.savedLife=true;p.hp=1;p.ifr=2;ring(p,109,'#90ffce',.5);notify('不滅　·　免死一次，無敵 2 秒')}
  else if(p.hp<=0&&p.revive){p.hp=Math.ceil(p.max*.7);p.revive--;p.ifr=3;bolts=[];notify('還魂　·　再戰！')}
 }
-function blast(at,r,n,c,fire=false){ring(at,r,c,.28);for(let m of mobs)if(dist(at,m)<r+m.r)harm(m,n*(fire&&hasRelic(7)&&m.slow>0?1.6:1),85,angle(at,m))}
+function blast(at,r,n,c,key=0){
+ if(key===1&&setBonus(5,3)){n*=1.4;r*=1.4}
+ ring(at,r,c,.28);
+ for(let m of mobs)if(dist(at,m)<r+m.r){
+  if(key)imbue(m,key);
+  harm(m,n*(key===1&&hasRelic(7)&&m.slow>0?1.6:1),85,angle(at,m))
+ }
+}
 function projectile(t,star=false,at=p){arrows.push({x:at.x,y:at.y,a:t,star,life:star?.84:1.04,speed:star?350:555,left:star?5:3+p.l[0],hit:new Set()})}
 function auto(dt){
  let l=p.l[0],speed=p.tempo+(hasRelic(0)&&p.move ? .15 : 0)+.18*p.l[5]+(p.frenzy>total?.4:0),dtA=dt*speed;
  p.atk-=dtA;p.ice-=dtA;p.stars-=dtA;p.orbit+=dtA*3.4;
  if(p.l[3]&&p.stars<=0){dispatch(3,p);p.stars=2.15;let n=4+2*p.l[3];for(let j=0;j<n;j++)projectile(total+TAU*j/n,true)}
- if(p.l[1]&&p.ice<=0){let s=p.l[1],r=122+26*s;blast(p,r,16+14*s,'#7aeaff');for(let m of mobs)if(dist(m,p)<r+m.r)m.slow=2;p.ice=3.2-.17*s;dispatch(1,p)}
- for(let i=0;i<p.l[4];i++){let at=pos(p,p.orbit+TAU*i/p.l[4],84);for(let m of mobs)if(m.blade<=0&&dist(at,m)<m.r+19){harm(m,25+p.l[4]*6);m.blade=.16;dispatch(4,m)}}
+ if(p.l[1]&&p.ice<=0){let s=p.l[1],r=122+26*s;blast(p,r,16+14*s,'#7aeaff',2);for(let m of mobs)if(dist(m,p)<r+m.r)m.slow=2;p.ice=3.2-.17*s;dispatch(1,p)}
+ for(let i=0;i<p.l[4];i++){let at=pos(p,p.orbit+TAU*i/p.l[4],84);for(let m of mobs)if(m.blade<=0&&dist(at,m)<m.r+19){strike(m,25+p.l[4]*6,2);m.blade=.16;dispatch(4,m)}}
  if(p.atk<=0){
  let r=118+12*l,m=nearest(p,chosen===0?r+20:510);
  if(m){
- let a=angle(p,m),d=1+.32*(l-1);p.face=cos(a)>0?1:-1;p.swings++;if(p.swings%5===0)dispatch(0,m);p.actAt=total;p.actAngle=a;pathAttack(a,m);
+ let a=angle(p,m),d=1+.32*(l-1);p.face=cos(a)>0?1:-1;p.swings++;if(p.swings%5===0)dispatch(0,m);p.actAt=total;p.actAngle=a;pathAttack(a,m);charmStrike(m);
  if(chosen===0){
  let full=p.awake||p.swings%3===0;p.atk=.45;
- if(full&&!(chief?.ward>0))clearShots(chief?85:r);if(p.awake)for(let j=0;j<4;j++)projectile(a+j*Math.PI/2,true);
+ if(full&&!(chief?.ward>0))clearShots(chief?85:r);
+ if(!trial&&full&&chief&&!chief.ward&&dist(p,chief)<r+chief.r){p.ifr=Math.max(p.ifr,.13);if(total>=(p.parryAt||0)){p.parryAt=total+3;heal(4);ring(p,63,'#7ef7ee',.26)}}if(p.awake)for(let j=0;j<4;j++)projectile(a+j*Math.PI/2,true);
  fxs.push({...p,type:'slash',a,r,full,t:.295,max:.295,flip:p.swings%2});
  for(let b of mobs)if(dist(b,p)<=r+b.r+10&&(full||cos(angle(p,b)-a)>-.16))harm(b,(b.k===5||b.lamp?1.55:1)*(full?50:34)*d,145,angle(p,b));
  fx(3300,.16,220,.19,'noise')}
  if(chosen===1){p.atk=.36;let n=p.awake?7:l===3?5:3;for(let j=0;j<n;j++)projectile(a+(j-(n-1)/2)*.135);fx(950,.09,160,.04,'triangle')}
  if(chosen===2){
  p.atk=.63;let n=3+l+(p.awake?3:0),seen=new Set(),from=p;
- for(let j=0;j<n&&m;j++){if(p.path===1&&p.swings%3===0)m.slow=2;lineFx(from,m,'#c599ff',.24,2,true);harm(m,(j===0?36:24)*d);if(p.awake)blast(m,61,14,'#bf87ff');seen.add(m);from=m;m=nearest(from,205,seen);
+ for(let j=0;j<n&&m;j++){if(p.path===1&&p.swings%3===0)m.slow=2;lineFx(from,m,'#c599ff',.24,2,true);strike(m,(j===0?36:24)*d,4);if(p.awake)blast(m,61,14,'#bf87ff');seen.add(m);from=m;m=nearest(from,205,seen);
  if(!m&&from.hp>0){harm(from,10*(n-j-1)*d);break}}
  fx(5800,.16,840,.19,'noise')}
  }}
  for(let a of arrows){a.life-=dt;a.x+=cos(a.a)*a.speed*dt;a.y+=sin(a.a)*a.speed*dt;
  for(let b of mobs)if(a.left>0&&b.hp>0&&!a.hit.has(b)&&dist(a,b)<b.r+(a.star?10:7)){if(b.k===5&&a.star&&total>=(b.starUntil||0)){b.starUntil=total+.095;b.starHits=0}
- harm(b,a.power??(a.star?(17+9*p.l[3])*(b.k===5&&++b.starHits>3?.3:1):19*(1+.32*(l-1))*(b.k===5?.54:1)),48,a.a);a.hit.add(b);if(!a.star&&p.awake)blast(b,52,8,'#ffc061');if(--a.left===0)a.life=0}}
+ harm(b,a.power??(a.star?(17+9*p.l[3])*(b.k===5&&++b.starHits>3?.3:1):19*(1+.32*(l-1))*(b.k===5?.54:1)),48,a.a);a.hit.add(b);if(!a.star&&p.awake)blast(b,52,8,'#ffc061',1);if(--a.left===0)a.life=0}}
  arrows=arrows.filter(a=>a.life>0);
- let todo=flares;flares=[];for(let f of todo){f.t-=dt;if(f.t<=0){dispatch(2,f);blast(f,73+8*p.l[2],24+16*p.l[2],'#ff7945',true);burst(f,'#ffbc5c',8)}else flares.push(f)}
+ let todo=flares;flares=[];for(let f of todo){f.t-=dt;if(f.t<=0){dispatch(2,f);blast(f,73+8*p.l[2],24+16*p.l[2],'#ff7945',1);burst(f,'#ffbc5c',8)}else flares.push(f)}
 }
 
 function orb(at,a,s=156){bolts.push({x:at.x,y:at.y,a,s,life:5})}
@@ -655,10 +669,10 @@ function step(dt){
  p.vx=v*x;p.vy=v*y;
  if(p.rush>0){x=p.dx;y=p.dy;v=1030*Math.min(1,p.rush/dt);p.rush-=dt;fxs.push({x:p.x,y:p.y,type:'ghost',face:p.dx<0?-1:1,t:.21,max:.21,a:Math.atan2(y,x),d:sin(total*137)*18});p.x+=v*x*dt;p.y+=v*y*dt;
  clearShots(51,true);
- for(let m of mobs)if(!p.hit.has(m)&&dist(p,m)<m.r+38){p.hit.add(m);if(chosen===0&&p.path===1&&(m.elite||m.k===5))harm(m,140);harm(m,(56+4*p.lvl)*(1+p.l[8]*.6),180,angle(p,m))}
+ for(let m of mobs)if(!p.hit.has(m)&&dist(p,m)<m.r+38){p.hit.add(m);imbue(m,1);if(chosen===0&&p.path===1&&(m.elite||m.k===5))harm(m,140);harm(m,(56+4*p.lvl)*(1+p.l[8]*.6),180,angle(p,m))}
  if(p.rush<=0){
-  dashEcho();dispatch(8,p);
-  if(hasRelic(2)){blast(p,146,50,'#83deff');for(let m of mobs)if(dist(p,m)<146+m.r)m.slow=1.6}
+  dashEcho();spiritDash();dispatch(8,p);
+  if(hasRelic(2)){blast(p,146,50,'#83deff',2);for(let m of mobs)if(dist(p,m)<146+m.r)m.slow=1.6}
  }if(p.rush<=0&&p.nova){blast(p,126,110,'#73faff');clearShots(126)}
  }else{p.x+=v*x*dt;p.y+=v*y*dt}
  if(x)p.face=x>0?1:-1;
@@ -668,7 +682,7 @@ function step(dt){
  auto(dt);tickLinks();
  if(p.lightning>0){
   let target=nearest(p,540);
-  if(target){p.lightning--;lineFx({x:target.x-46,y:target.y-258},target,'#ffe194',.25,4,true);harm(target,110);label(target,'鳴雷','#ffdb93')}
+  if(target){p.lightning--;lineFx({x:target.x-46,y:target.y-258},target,'#ffe194',.25,4,true);strike(target,110,4);label(target,'鳴雷','#ffdb93')}
  }
  for(let m of mobs)if(m.hp>0&&!m.lamp&&!(m.stun>0)&&!(m.ward>0)&&dist(m,p)<m.r+9)damage(m.dmg*(m.rush>0?1.35:1),m.k===5?bossNames[stage%3]:foeNames[m.k]);
  for(let b of bolts){b.life-=delta;b.x+=cos(b.a)*b.s*delta;b.y+=sin(b.a)*b.s*delta;if(b.life>0&&dist(p,b)<14){b.life=0;damage(11+stage*1.4,'紅彈')}}
@@ -694,7 +708,7 @@ function hud(){
  if(!p)return;
  $('chain').hidden=p.chain<5||p.chainT<=0;
  if(!$('chain').hidden){content('chain','<strong>'+p.chain+'</strong> 連斬');$('chain').style.setProperty('--left',Math.ceil(p.chainT*100/2.1)+'%')}
- content('level','LV.'+p.lvl);content('hp',Math.ceil(p.hp)+' / '+p.max);
+ content('level','LV.'+p.lvl);content('hp',Math.ceil(p.hp)+' / '+p.max+scarInfo());
  $('health').style.width=p.hp/p.max*100+'%';$('exp').style.width=Math.min(100,p.xp/p.next*100)+'%';
  $('clock').className=trial?'':'climb';content('clock','<small>'+stageName()+'</small>'+(trial?timeStr(total):objective())+'<div class="progress" style="width:'+(trial?Math.min(100,Math.floor(sec*1.25)):gateProgress())+'%"></div>');content('count',icon('skull')+p.kills);
  $('tip').hidden=tipTime<=0;$('boss').hidden=!chief;
