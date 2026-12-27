@@ -2,7 +2,7 @@
 // Fields: gate / bosses defeated / time in seconds / kills / level / outcome.
 // Run with Node.js. These tests run game logic without a renderer or persistent storage.
 const fs=require('node:fs'),path=require('node:path');
-const src=['ui','game','tower','combat','spirits','eclipse','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
+const src=['ui','game','tower','combat','spirits','eclipse','duel','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
 const stub={style:{setProperty(){}},addEventListener(){},classList:{add(){},remove(){},toggle(){}},pause(){},play(){return Promise.resolve()},getContext(){return {fillRect(){}}},toDataURL(){}};
 const els={};const document={createElement(){return stub},getElementById(s){return els[s]??={...stub}},body:stub,addEventListener(){},querySelector(){return stub}}
 const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};

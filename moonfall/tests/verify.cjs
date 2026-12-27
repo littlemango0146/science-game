@@ -1,6 +1,6 @@
 // Run with Node.js. These tests run game logic without a renderer or persistent storage.
 const fs=require('node:fs'),path=require('node:path');
-const src=['ui','game','tower','combat','spirits','eclipse','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
+const src=['ui','game','tower','combat','spirits','eclipse','duel','draw'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
 const stub={style:{setProperty(){}},addEventListener(){},classList:{add(){},remove(){},toggle(){}},pause(){},play(){return Promise.resolve()},getContext(){return {fillRect(){}}},toDataURL(){}};
 const els={};const document={createElement(){return stub},getElementById(s){return els[s]??={...stub}},body:stub,addEventListener(){},querySelector(){return stub}}
 const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
@@ -112,5 +112,41 @@ function test(){
  eclipseDamage(20);release(chief,true);eq(task.scars,0,'cleanse');
  trial=true;start(0);stage=2;eq(eclipseDamage(20),20,'free trial');imbue(mobs[0],1);eq(!!mobs[0].mark,false,'trial rules');
  console.log('All six element orders, relic sets, old checkpoint, twins, moon ring and scars OK');
+ trial=false;hard=0;vows=0;
+ for(let w=0;w<3;w++){
+  start(w);p.hp=70;mobs=[];
+  let victim=spawn(3,0,180);victim.hp=9999;
+  task.eye={...pos(p,0,164),left:2,span:3};
+  dash();for(let i=0;i<10;i++)tick();
+  eq(p.eyes,1,'interrupt');eq(task.eye,null,'eye consumed');eq(p.cd<=0,true,'refund');
+  eq(p.prize,3,'eye payout');
+  if(w===0)eq(p.hp,76,'sword recovery');
+  if(w===1)eq(arrows.length>=5,true,'arrow counter');
+  if(w===2)eq(victim.mark===4||p.reactions[1]>0,true,'storm counter');
+  p.parried=false;p.nextRiposte=0;danger('disc',p,100,.064,.3,30);
+  dashContact();dashContact();eq(p.counters,1,'one counter');
+ }
+ start(1);mobs=[];p.xp=500;draftWait=0;gainLevel(.01);eq(mode,'level','level up');pick(0);
+ let bank=p.xp;eq(bank,500-17,'banked XP');
+ total+=3;enterGate();eq(draftWait,9,'carry clock');readGate();continueGate();
+ eq(draftWait,9,'load clock');eq(p.xp,bank,'load XP');
+ gainLevel(8.9);eq(mode,'run','no early draft');
+ gainLevel(.2);eq(mode,'level','next draft');
+ for(let x=0;x<8;x++){
+  vows=x;start(0);eq(vowPay(100),100+20*[1,2,4].filter(i=>x&i).length,'vow rewards');
+  vows=0;home();readGate();continueGate();eq(p.vows,x,'vow persisted');
+  dash();eq(threats.some(h=>h.source==='追魂印'),!!(x&1),'echo');
+  let elite=spawn(1,0,250,true);harm(elite,10000);
+  eq(task.shards.length,Number(!!(x&2)),'volley');eyeTick(.75);
+  eq(bolts.length,x&2?8:0,'volley count');
+  eq(eclipseDamage(20),20,'first hit');eq(eclipseDamage(20),x&4?25:20,'scar rules');
+ }
+ trial=true;vows=7;start(1);eq(p.vows,0,'trial opt out');eq(p.next,8,'trial XP');
+ eq(terrainCD,7,'trial timing');eq(task.eye,null,'no trial eye');
+ trial=false;vows=0;start(0);
+ for(let k of ['vows','cadence','eyes','counters','nextRiposte','draftAt'])delete checkpoint.hero[k];
+ checkpoint.hero.lvl=6;checkpoint.hero.next=31;checkpoint.hero.xp=26;
+ continueGate();eq(p.next,31,'legacy progress');eq(p.xp,26,'legacy XP');eq(p.eyes,0,'legacy counters');
+ console.log('V8 counter skills, XP pacing, 8 vow configurations and v7 save compatibility OK');
 }
 new Function('document','addEventListener','requestAnimationFrame','innerWidth','innerHeight','devicePixelRatio','matchMedia','localStorage',src+';\n('+test.toString()+')()')(document,()=>{},()=>{},1280,800,1,()=>({matches:false}),storage)

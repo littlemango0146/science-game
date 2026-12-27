@@ -327,7 +327,7 @@ function originalFloor(){
 }
 // Transparent orthographic passes rendered in Blender. Angles in world space.
 const sheets={};
-for(const [id,n,cell] of [['hero',12,220],['foes',10,152],['skills',12,232]]){
+for(const [id,n,cell] of [['avatars',12,184],['foes',10,152],['skills',12,232]]){
  let img=document.createElement('img');img.decoding='async';img.src=id+'.webp'+(id==='foes'?'?v=7':'');sheets[id]={img,n,cell}
 }
 function atlas(key,row,phase,x,y,size,face=1,angle=0){
@@ -370,14 +370,14 @@ function drawPlayer(){
  let row=chosen,phase=total*.78%1,face=p.face,rot=0;
  if(p.move){row+=3;phase=total*2.35%1}
  if(age<end){row=6+chosen;phase=age/end;face=cos(a)>0?1:-1;rot=.19*face*sin(a)}
- if(p.rush>0){row=9;phase=1-p.rush/.155;face=p.dx<0?-1:1;rot=.36*face*p.dy}
- if(boost>2.91){row=10;phase=(3.5-boost)/.59;rot=-.19*face*sin(phase*TAU)}
- let tint=colors[chosen],scale=boost>2.91?121:103;
+ if(p.rush>0){row=9+chosen;phase=1-p.rush/.155;face=p.dx<0?-1:1;rot=.36*face*p.dy}
+ if(boost>2.06&&p.rush<=0){row=12+chosen;phase=(2.65-boost)/.59;rot=-.19*face*sin(phase*TAU)}
+ let tint=colors[chosen],scale=boost>2.06?151:126;
  shadow({x,y:y+12},23);glow(x,y,54,tint+'48');
  if(p.awake||p.charge>=100){c.save();c.translate(x,y+23);c.scale(1,.48);c.globalAlpha=.82;atlas('skills',4,total%1,0,0,107,1,total);c.restore()}
  if(p.ifr>0){c.save();c.globalAlpha=Math.min(.66,p.ifr*4);circle(x,y,35,'#9bfcffa6',1.45);c.restore()}
  if(row===8){let m=pos(p,a,33);glow(m.x,m.y,47,'#d981ffbc');atlas('skills',4,phase,m.x,m.y,65,1,phase*4)}
- if(!atlas('hero',row,phase,x,y-1,scale,face,rot))blit(sprites.hero,x,y,3,face);
+ if(!atlas('avatars',row,phase,x,y-1,scale,face,rot))blit(sprites.hero,x,y,3,face);
  for(let j=0;j<p.l[4];j++){
   let a=p.orbit+TAU*j/p.l[4],b=pos(p,a,84);
   glow(b.x,b.y,27,'#de75ff9a');
@@ -390,7 +390,7 @@ function drawShot(a){
  if(a.star){streak(x,y,a.a,39,3,'#39f2d2');atlas('skills',5,total*8%1,x,y,33,1,a.a)}
  else{
   c.save();c.translate(x,y);c.rotate(a.a);c.globalCompositeOperation='lighter';
-  streak(0,0,0,68,4.2,'#ff970e');streak(2,0,0,42,1.8,'#fff895');
+  streak(0,0,0,68,4.2,'#12cfcb');streak(2,0,0,42,1.8,'#a5ffff');
   c.beginPath();c.moveTo(11,0);c.lineTo(-6,-6);c.lineTo(-2,0);c.lineTo(-6,6);c.closePath();c.fillStyle='#ffed9b';c.fill();c.restore()
  }
 }
@@ -418,7 +418,7 @@ function drawEffects(f){
  }
  if(f.type==='text'){c.font='900 '+(f.big?21:15)+'px system-ui';c.textAlign='center';c.strokeStyle='#0c1123';c.lineWidth=3;c.strokeText(f.n,f.x,f.y-9);c.fillStyle=f.col;c.fillText(f.n,f.x,f.y-9)}
  if(f.type==='ghost'){
-  c.globalAlpha=k*.32;c.globalCompositeOperation='lighter';atlas('hero',9,u,f.x,f.y,100,f.face);
+  c.globalAlpha=k*.32;c.globalCompositeOperation='lighter';atlas('avatars',9+chosen,u,f.x,f.y,124,f.face);
   streak(f.x,f.y+f.d,f.a,61,3.8,'#50edff')
  }
  if(f.type==='line'){
@@ -439,7 +439,7 @@ function drawEffects(f){
   c.translate(f.x,f.y);c.rotate(f.a);if(f.flip)c.scale(1,-1);
   let r=f.r,span=f.full?Math.PI:1.71;
   let grd=c.createRadialGradient(0,0,0,0,0,r);
-  grd.addColorStop(0,'#1cf2ff00');grd.addColorStop(.74,'#24caff18');grd.addColorStop(1,'#8efaff4a');
+  grd.addColorStop(0,'#1cf2ff00');grd.addColorStop(.74,'#ff38442a');grd.addColorStop(1,'#ff513977');
   c.beginPath();c.moveTo(0,0);c.arc(0,0,r*(1-.18*k),-span,Math.min(span,-span+span*4*u));c.closePath();c.fillStyle=grd;c.fill();
   c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,k*2.5);
   atlas('skills',+f.full,u,0,0,2.38*r);
@@ -449,7 +449,7 @@ function drawEffects(f){
  c.restore()
 }
 function eclipse(){
- const t=3.5-boost;if(t<0||boost<=0)return;
+ const t=2.65-boost;if(t<0||boost<=0)return;
  let v=Math.min(1,boost*2),d=Math.min(W,H),q=Math.min(1,t/.65);
  c.save();c.globalAlpha=v;
  c.fillStyle='#040d24ac';c.fillRect(camX-W/2,camY-H/2,W,H);
@@ -491,7 +491,7 @@ function drawRun(){
  for(let m of mobs)if(Math.abs(m.x-camX)<W*.5+72&&Math.abs(m.y-camY)<H*.5+74)drawMob(m);
  for(let a of arrows)drawShot(a);
  for(let f of fxs)if(f.type!=='text')drawEffects(f);
- drawPlayer();
+ paintEye();drawPlayer();
  for(let b of bolts){streak(b.x,b.y,b.a,27,5,'#fc1649');circle(b.x,b.y,10,'#ff002b65');circle(b.x,b.y,6.6,'#fa3555');circle(b.x,b.y,3.8,'#fff1c7')}
  for(let f of fxs)if(f.type==='text')drawEffects(f);
  if(chief?.seal)pointTo(chief.seal,'#80ffe1','月印');for(let l of mobs)if(l.lamp)pointTo(l,'#ffe792','魂燈');

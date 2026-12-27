@@ -170,6 +170,7 @@ function deathReport(){
  return '<div class="report">'+(trial?'自由試煉':'第 '+gateNo()+' 關　'+gate().name)+'　·　'+(p.hp<=0?'致命傷來自 '+p.lastSource:'存活 '+timeStr(total))+
  (hits.length?'<div>主要受傷來源　'+hits.slice(0,3).map(([k,v])=>k+' '+v).join('　')+'</div>':'')+
  (!trial?'<div>融爆 '+p.reactions[0]+'　雷火 '+p.reactions[1]+'　霜鎖 '+p.reactions[2]+'</div>':'')+
+ (!trial?'<div>破眼 '+p.eyes+'　見切 '+p.counters+'　額外魂火 +'+p.eyes*3*(1+hard)+'</div>':'')+
  (p.relics.length?'<div>遺物　'+p.relics.map(id=>relics[id][0]).join('、')+'</div>':'')+'</div>'
 }
 

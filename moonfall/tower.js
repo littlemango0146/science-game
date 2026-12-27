@@ -1,7 +1,7 @@
 "use strict";
 // The campaign and free trials share the same combat engine. One act spans three gates.
 const gates=[
- {name:'竹影參道',zone:0,kind:'survive',goal:30,pack:[0,0,0,0,1],hint:'穿過足輕的包圍，留意蝙蝠從前方攔截。'},
+ {name:'竹影參道',zone:0,kind:'survive',goal:30,pack:[0,0,0,0,1],hint:'穿過足輕的包圍，用月斬衝過金色鬼眼。'},
  {name:'赤狼圍獵',zone:0,kind:'hunt',goal:3,pack:[0,0,1,4,0,1],hint:'擊破三隻金冠狼王。側移避開紅線，引狼撞向同伴。'},
  {name:'赤角武者',zone:0,kind:'boss',goal:12,pack:[0,0,4,1],hint:'預留月斬穿過紅彈，破盾後貼身輸出。'},
  {name:'冰燈渡口',zone:1,kind:'seal',goal:3,pack:[0,1,2,0,2,1],hint:'依次守住三座月燈。每座累積站滿 2 秒，離圈保留進度。'},
@@ -41,7 +41,7 @@ function towerBoard(i,view=false){
  let title=view?stageName():'九關夜行';
  let foot=view?button('返回暫停','pauseFromBook()')+button('繼續遊戲','resume()','sword',true):
  button('返回','loadout()')+button('踏入第一關','beginTower('+i+')','sword',true);
- show('tower',title,'MOONFALL　/　3 × 3',view?gate().hint:names[i]+'　·　'+['普通','修羅','煉獄'][hard]+'　·　依序闖過九關，擊敗三位首領',atlasPanel(idx)+'<div class="towerNote">'+(view?objective():'每幕首關獲得遺物　◆　最高通過 '+(save.gates||0)+' / 9')+'</div>',foot,view?pauseFromBook:loadout)
+ show('tower',title,'MOONFALL　/　3 × 3',view?gate().hint:names[i]+'　·　'+['普通','修羅','煉獄'][hard]+'　·　依序闖過九關，擊敗三位首領',atlasPanel(idx)+(view&&!p.vows?'':vowPanel(i,view))+'<div class="towerNote">'+(view?objective():'每幕首關獲得遺物　◆　最高通過 '+(save.gates||0)+' / 9')+'</div>',foot,view?pauseFromBook:loadout)
 }
 function pauseFromBook(){mode='run';pause()}
 function beginTower(i){
@@ -82,7 +82,7 @@ function continueGate(){
 function initGate(){
  initSpirits();focusMob=null;p.block=hasRelic(8);p.lightning=0;
  task={startKills:p.kills,kills:0,spawned:0,progress:0,event:0,timer:1,seal:null,done:false};
- if(trial)return;
+ beginDuel();if(trial)return;
  p.dashFrom=null;saveGate();if(hasRelic(15))heal(8);
  const g=gate();
  if(g.kind==='seal')placeSeal();
@@ -122,17 +122,17 @@ function completeGate(){
  let g=gate();
  let done=g.kind==='survive'?sec>=g.goal:g.kind==='kills'?p.kills-task.startKills>=g.goal:task.kills>=g.goal;
  if(!done)return false;
- task.done=true;recordGate();collectAll();p.prize+=4;heal(Math.ceil(p.max*.07));round++;
+ task.done=true;recordGate();collectAll();p.prize+=4;heal(Math.ceil(p.max*(stage===0?.08:.04)));round++;
  if(round===1)relicDraft();else enterGate();
  return true
 }
 function spawnCaptain(k,a){
  let m=spawn(k,a,235,true);
- m.target=true;m.max=m.hp=Math.round((gate().kind==='duel'?3440:265+stage*275)*(1+hard*.45)*(1+Math.floor(stage/3)*1.3));
+ m.target=true;m.cd=.32;m.max=m.hp=Math.round((gate().kind==='duel'?3440:392+stage*354)*(1+hard*.45)*(1+Math.floor(stage/3)*1.3));
  m.r+=4;task.spawned++;return m
 }
 function towerWave(dt){
- if(stage%3===2)lateWave(dt);
+ eyeTick(dt);if(task.scars&&task.expire<=total)clearScar();if(stage%3===2)lateWave(dt);
  let g=gate(),act=stage%3;
  if(g.kind==='boss'&&sec>=g.goal&&!chief){
   chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));notify('首領現身　'+g.name);fx(115,.65,35,.28)

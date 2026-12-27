@@ -69,7 +69,7 @@ function clearScar(){
  task.scars=0;task.expire=0
 }
 function eclipseDamage(n){
- if(trial||stage%3!==2)return n;
+ if(trial||(stage%3!==2&&!(p.vows&4)))return n;
  const amount=n*(1+.25*(task.scars||0));
  task.scars=Math.min(3,(task.scars||0)+1);task.expire=total+5;
  return amount
