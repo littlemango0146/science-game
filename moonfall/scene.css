@@ -33,3 +33,8 @@
  .nemesis #slate{gap:0}
  .nemesis #slate small{font-size:11px}
 }
+/* Keep all three faces inside the safe area on tablet and laptop displays. */
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:16/9){
+ #sky{background:linear-gradient(90deg,#03072066,transparent 42%),url(rooftop.webp) 62% top/110vw auto no-repeat;mask-image:linear-gradient(black 49vw,transparent 61.8vw)}
+ #home{left:20.8%;width:min(36vw,73vh)}
+}
