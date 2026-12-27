@@ -1,0 +1,35 @@
+#reel,#film{position:fixed;inset:0;width:100%;height:100%}
+#reel{z-index:12;overflow:hidden;text-align:center;isolation:isolate;--ink:#ffebcf}
+#film{z-index:-1}
+#slate{position:absolute;inset:0 6% 20%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-shadow:0 3px 12px #010416,0 1px 5px #02061a;gap:2.1vh}
+#slate small{font:bold clamp(14px,2.1vmin,24px)/1.4 system-ui;letter-spacing:.27em;color:var(--ink);display:flex;align-items:center;gap:1em}
+#slate small:before,#slate small:after{content:'';width:min(7vw,72px);height:1px;background:var(--ink)}
+#slate strong{font:900 clamp(37px,10.4vmin,114px)/1.28 var(--serif);letter-spacing:.14em;text-indent:.14em;color:#fff9eb}
+#slate span{font:600 clamp(16px,2.5vmin,28px)/1.75 var(--serif);letter-spacing:.08em;text-wrap:balance;color:white}
+#skip{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(2.7vh,env(safe-area-inset-bottom));padding:10px 19px;color:#f9e6d3;font-size:15px;letter-spacing:.1em;background:#070c1ec9;border:1px solid #d6c6d380;border-radius:22px}
+#skip:focus-visible{outline:2px solid white}
+.reward #slate{bottom:0;gap:.8vh}
+.reward #slate strong{font-size:min(10vw,8vh)}
+.closing #slate{inset:53% 6% 8%}
+.closing #slate strong{font-size:min(8.7vw,8vh)}
+@media(max-aspect-ratio:1/1){
+ #home{bottom:6%;width:min(84vw,60vh)}
+ #sky{background:linear-gradient(0deg,#020817 39%,#020817d4 45%,transparent 66%),url(rooftop.webp) 94% top/auto max(55%,56.4vw) no-repeat,#020817}
+}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:3/2){
+ #sky{background-position:0 0,38% center}
+ #home{width:37vw;left:21%}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #slate{gap:1vh}
+ #skip{font-size:12px;padding:7px 12px}
+ #home{width:min(39vw,67vh)}
+}
+.nemesis #slate{inset:43% 4% 24%;gap:1vh}
+.nemesis #slate strong{font-size:min(10vw,7.8vh)}
+.nemesis #slate small{align-self:center;background:#081021e8;border:1px solid #ffac9e88;padding:.25em .95em}
+.nemesis #slate span{font-size:clamp(14px,2.4vmin,24px)}
+@media(max-height:500px){
+ .nemesis #slate{gap:0}
+ .nemesis #slate small{font-size:11px}
+}

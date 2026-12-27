@@ -131,7 +131,7 @@
 #panel.pick .emblem{height:clamp(140px,32vh,304px);overflow:hidden;border-radius:8px;margin:0}
 #panel.pick .emblem:before{display:none}
 #panel.pick .emblem:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 65%,#131a2d);pointer-events:none}
-#panel.pick .fighter{width:100%;height:auto;inset:auto;aspect-ratio:1;animation:none;filter:none;background:url(ronin.webp) 0% 50% / 300% 100% no-repeat;transition:scale .35s ease}
+#panel.pick .fighter{width:100%;height:auto;inset:auto;aspect-ratio:1;animation:none;filter:none;background:url(girls.webp) 0% 22% / 300% 200% no-repeat;transition:scale .35s ease}
 #panel.pick .f1{background-position-x:50%}
 #panel.pick .f2{background-position-x:100%}
 #panel.pick .card:hover .fighter{scale:1.04}
@@ -139,7 +139,7 @@
 #panel.pick .card h2{font-size:clamp(24px,3.8vh,34px);line-height:1.25}
 #panel.pick .card p{margin:0 16px;font:15px/1.6 system-ui;color:#d1dce9}
 #panel.pick .card b{border-top:1px solid #ffffff26;display:block;width:87%;font-size:14px;color:var(--tone)}
-#portrait{height:50px;width:50px;border-radius:6px;background-size:300% 100%;box-shadow:0 0 0 1px #c2c2db;filter:none}
+#portrait{height:50px;width:50px;border-radius:6px;background-size:300% 200%;box-shadow:0 0 0 1px #c2c2db;filter:none}
 #panel.tower .gate{height:clamp(76px,13.3vh,140px)}
 .vows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 8px}
 .vow{color:#bbcedf;background:#101b30;border:1px solid #465977;padding:6px;border-radius:6px;flex-wrap:wrap;font-size:14px;gap:1px 9px}
@@ -183,5 +183,5 @@
  #panel.pick .card{padding:7px 10px 7px 6px}
  #panel.pick .card p{width:auto;text-wrap:pretty}
  #panel.pick .emblem{align-self:stretch}
- #panel.pick .fighter{height:100%;width:100%;background-size:300% 100%}
+ #panel.pick .fighter{height:auto;width:100%;min-height:0;background-size:300% auto}
 }

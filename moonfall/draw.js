@@ -328,7 +328,7 @@ function originalFloor(){
 // Transparent orthographic passes rendered in Blender. Angles in world space.
 const sheets={};
 for(const [id,n,cell] of [['avatars',12,184],['foes',10,152],['skills',12,232]]){
- let img=document.createElement('img');img.decoding='async';img.src=id+'.webp'+(id==='foes'?'?v=7':'');sheets[id]={img,n,cell}
+ let img=document.createElement('img');img.decoding='async';img.src=id+'.webp'+(id==='foes'?'?v=7':id==='avatars'?'?v=9':'');sheets[id]={img,n,cell}
 }
 function atlas(key,row,phase,x,y,size,face=1,angle=0){
  const {img,n,cell}=sheets[key];if(!img.naturalWidth)return false;
@@ -504,13 +504,16 @@ function drawRun(){
 }
 function leaves(){
  for(let i=1;i<=38;i++){let x=(i*127.3+real*(i%4+1)*9+19*sin(i+real))%(L+24)-12,y=(i*149+real*(15+i%3*12))%(B+24)-12;
- c.save();c.translate(x,y);c.rotate(real*1.6+i);c.globalAlpha=.42+.36*sin(i+real*1.6);if(i%3){c.fillStyle=i%2?'#ff3e30':'#f82d52';c.fillRect(-4,-2,7,3);c.fillRect(-1,-4,2,7)}else{c.fillStyle='#fff6b8';c.fillRect(0,0,2,2)}c.restore()}
+ c.save();c.translate(x,y);c.rotate(real*1.6+i);c.globalAlpha=.42+.36*sin(i+real*1.6);if(i%3){c.fillStyle=i%2?'#ffa6ce':'#ffceeb';c.fillRect(-4,-2,7,3);c.fillRect(-1,-4,2,7)}else{c.fillStyle='#fff6b8';c.fillRect(0,0,2,2)}c.restore()}
 }
 function frame(now){
  let dt=Math.min(.09,Math.max(0,(now-last)/1000));last=now;real+=dt;
  if(mode==='run'){simulate(dt);hud()}
- c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,L,B);
- if(p)drawRun();else leaves();
+ if(!cinema?.covering){
+  c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,L,B);
+  if(p)drawRun();else leaves();
+ }
+ if(mode==='film')cinema.step(dt);
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

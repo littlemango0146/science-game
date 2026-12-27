@@ -20,15 +20,17 @@ let mode='home',p,chosen=0,actions=[],backFn=null,hard=0,endless=false;
 let save={souls:0,levels:[0,0,0,0],best:0,wins:0,mute:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem('moonfall_v1')||'{}'))}catch{}
 function persist(){try{localStorage.setItem('moonfall_v1',JSON.stringify(save))}catch{}}
-let ac,noise;const mus=$('music');
-function audioStart(){if(save.mute)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1}}catch{}}
+// The simulation can run independently without audio or a screen.
+let ac,noise,score,cinema;
+function scene(kind,done){if(cinema)cinema.play(kind,done);else done()}
+function audioStart(){if(save.mute)return;try{ac??=new AudioContext();if(ac.state!=='running')ac.resume().catch(()=>{});score?.unlock();if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1}}catch{}}
 function fx(f,t=.1,end=f*.5,v=.05,w='sine'){
  if(!ac||save.mute)return;let a=ac.currentTime,g=ac.createGain(),o;
  if(w=='noise'){o=ac.createBufferSource();o.buffer=noise;let q=ac.createBiquadFilter();q.frequency.setValueAtTime(f,a);q.frequency.exponentialRampToValueAtTime(end,a+t);o.connect(q);q.connect(g)}
  else{o=ac.createOscillator();o.type=w;o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(end,a+t);o.connect(g)}
  g.gain.setValueAtTime(v,a);g.gain.exponentialRampToValueAtTime(.0001,a+t);g.connect(ac.destination);o.start();o.stop(a+t)}
-function soundState(){mus.volume=mode==='run'?.34:.105;if(save.mute||!p||mode==='end')mus.pause();else mus.play().catch(()=>{})}
-function toolBar(){$('tools').innerHTML='<button class="square" aria-label="切換音效" onclick="mute()">'+icon(save.mute?'mute':'sound')+'</button>'+(p?'<button class="square" aria-label="暫停" onclick="pause()">'+icon('pause')+'</button>':document.fullscreenEnabled?'<button class="square" aria-label="切換全螢幕" onclick="full()">'+icon('full')+'</button>':'')}
+function soundState(){score?.sync()}
+function toolBar(){$('tools').innerHTML='<button class="square" aria-label="切換音樂與音效" onclick="mute()">'+icon(save.mute?'mute':'sound')+'</button>'+(p?'<button class="square" aria-label="暫停" onclick="pause()">'+icon('pause')+'</button>':document.fullscreenEnabled?'<button class="square" aria-label="切換全螢幕" onclick="full()">'+icon('full')+'</button>':'')}
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
 function mute(){save.mute=!save.mute;audioStart();soundState();toolBar();persist();fx(610)}
 document.addEventListener('pointerdown',audioStart,true);
@@ -44,7 +46,7 @@ function cards(data){
  actions=data.map(a=>a[5]);return '<div class="cards">'+data.map(([key,c,tag,n,d,fn,hint],i)=>'<button class="card" style="--tone:'+c+'" onclick="pick('+i+')"><div class="emblem">'+(names.includes(n)?'<div class="fighter f'+names.indexOf(n)+'"></div>':icon(key))+'</div><small>'+tag+'</small><h2>'+n+'</h2><p>'+d+'</p><b>'+(hint||'〔 '+(i+1)+' 〕')+'</b></button>').join('')+'</div>'}
 function pick(i){if(['pick','level','deal','map','relic','pathPick'].includes(mode)&&actions[i]){audioStart();actions[i]()}}
 const names=['朧月刀','流星弓','鳴神符'],colors=['#ff8b79','#65f1ee','#d6aeff'],icons=['sword','bow','bolt'];
-function loadout(free=false){trial=free;show('pick',free?'自由試煉':'選擇行者','MOONFALL　/　VIII','普通　·　三幕九關　　斬破鬼眼，施展專屬反擊。',cards(names.map((n,i)=>[icons[i],colors[i],['焰十郎　／　近戰','澪　／　遠程','夜弦　／　術式'][i],n,['第三刀滿月斬彈，反擊回復 6 點生命。','穿透箭矢可同時命中，貼身齊射傷害最高。','雷擊在敵群間跳躍，落單時集中轟擊。'][i],()=>trial?chooseMap(i):towerBoard(i),trial?'自由試煉':['見切　◆　赤焰迴斬','見切　◆　五重追射','見切　◆　連鎖天雷'][i]])),button('返回','home()')+button(free?'回到九關':'自由試煉','loadout('+(!free)+')')+button('難度　'+['普通','修羅','煉獄'][hard]+'　›','hard=(hard+1)%3;loadout(trial)'),home);if(!hard&&free)document.querySelector('.sub').innerHTML='自選地圖，保留原本的三幕 80 秒生存挑戰。';if(hard)document.querySelector('.sub').innerHTML=hard===1?'修羅　敵人生命 +55%、移速 +18%、傷害 +30%，魂火翻倍。':'煉獄　敵人生命 +110%、移速 +35%、傷害 +65%，魂火三倍。'}
+function loadout(free=false){trial=free;show('pick',free?'自由試煉':'選擇部員','放課後夜行部　/　IX','普通　·　三幕九關　　斬破鬼眼，施展專屬反擊。',cards(names.map((n,i)=>[icons[i],colors[i],['凜　／　近戰','澪　／　遠程','夜弦　／　術式'][i],n,['第三刀滿月斬彈，反擊回復 6 點生命。','穿透箭矢可同時命中，貼身齊射傷害最高。','雷擊在敵群間跳躍，落單時集中轟擊。'][i],()=>trial?chooseMap(i):towerBoard(i),trial?'自由試煉':['見切　◆　赤焰迴斬','見切　◆　五重追射','見切　◆　連鎖天雷'][i]])),button('返回','home()')+button(free?'回到九關':'自由試煉','loadout('+(!free)+')')+button('難度　'+['普通','修羅','煉獄'][hard]+'　›','hard=(hard+1)%3;loadout(trial)'),home);if(!hard&&free)document.querySelector('.sub').innerHTML='自選地圖，保留原本的三幕 80 秒生存挑戰。';if(hard)document.querySelector('.sub').innerHTML=hard===1?'修羅　敵人生命 +55%、移速 +18%、傷害 +30%，魂火翻倍。':'煉獄　敵人生命 +110%、移速 +35%、傷害 +65%，魂火三倍。'}
 // The original four save slots must keep their indices.
 const upgrades=[
  [8,'長命','最大生命',15,''],[0,'利刃','所有傷害',8,'%'],
@@ -118,11 +120,11 @@ function quitCheck(){show('quit','結束本局？','RETREAT','結算後可保留
 let keys={},joy=null;
 function clearMove(){keys={};joy=null}
 addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;let k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault();
- if(e.repeat)return;audioStart();if(k==='Escape'||k==='KeyP'){if(mode==='run')pause();else if(mode!=='home'&&backFn)backFn();return}
+ if(e.repeat)return;audioStart();if(mode==='film'){if(['Space','Enter','Escape','KeyP'].includes(k)){e.preventDefault();cinema.skip()}return}if(k==='Escape'||k==='KeyP'){if(mode==='run')pause();else if(mode!=='home'&&backFn)backFn();return}
  if(mode==='run'){if(k==='Tab'){e.preventDefault();targetCycle();return}keys[k]=true;if(k==='Space'||k==='ShiftLeft')dash();if(k==='KeyE')ultimate()}
  else if(mode==='home'&&k==='Enter'&&document.activeElement===document.body)loadout();else if(/^Digit[1-4]$/.test(k))pick(+k[5]-1)});
 addEventListener('keyup',e=>delete keys[e.code]);addEventListener('blur',()=>{clearMove();pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();mus.pause()}else soundState()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();soundState()});
 $('world').onpointerdown=e=>{if(mode!=='run'||joy)return;$('world').setPointerCapture(e.pointerId);joy={id:e.pointerId,x:e.clientX,y:e.clientY,a:0,b:0}};
 $('world').onpointermove=e=>{if(joy?.id===e.pointerId){joy.a=e.clientX-joy.x;joy.b=e.clientY-joy.y}};
 $('world').onpointercancel=$('world').onpointerup=e=>{

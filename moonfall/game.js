@@ -15,7 +15,7 @@ function chooseMap(weapon=null){
  if(!pool.length){visited=[];pool=[0,1,2,3].filter(id=>id!==realm)}
  actions=pool.map(id=>()=>{
   if(fresh)start(weapon,id);
-  else{stage=act;realm=id;nextStage();resume();hud();fx(210,.44,720,.16)}
+  else{stage=act;realm=id;openStage()}
  });
  let html='<div class="routes" style="--n:'+pool.length+'">'+pool.map((id,i)=>{
   let [tag,desc,tone,prize]=routes[id];
@@ -354,12 +354,16 @@ function start(i,id=0,recover=null){
  p={vows:trial?0:vows,relics:[],hits:{},lastSource:'',vx:0,vy:0,sealId:save.attuned,savedLife:false,critCount:0,lightning:0,prize:0,links:[],linkTimers:{},pending:[],masteries:0,order:Array(12).fill(0),tracked:null,windAt:3,guardAt:4,nextCast:0,linkTextAt:0,frenzy:0,absorbed:0,casting:false,chain:0,chainT:0,maxChain:0,x:0,y:0,hp,max:hp,face:1,kills:0,lvl:1,xp:0,next:8,l:[1,0,0,0,0,0,0,0,0,0,0,0],awake:false,charge:save.levels[3]*15,cd:0,ifr:0,rush:0,dx:0,dy:0,atk:0,swings:0,ice:0,stars:0,orbit:0,move:false,pacts:[],dmg:1+save.levels[1]*.08,armor:1-.02*save.levels[7],leech:0,revive:0,pulse:false,gain:1,tempo:1+.02*save.levels[6],slain:0};
  stage=total=down=shake=flash=hitRed=freeze=boost=night=grace=0;lastHit=-1;rerolls=3+save.levels[11];endless=false;
  $('sky').hidden=$('home').hidden=true;$('hud').hidden=false;document.body.classList.add('play');toolBar();
- $('portrait').style.backgroundImage='url(ronin.webp)';$('portrait').style.backgroundPosition=(i*50)+'% 39%';
+ $('portrait').style.backgroundImage='url(girls.webp)';$('portrait').style.backgroundPosition=(i*50)+'% 20%';
  if(recover){
   p=JSON.parse(JSON.stringify(recover.hero));
   ({stage,round,total,down,rerolls,endless}=recover);realm=gate().zone;streams={...recover.streams}
  }
- mus.currentTime=0;nextStage();resume();fx(230,.35,45,.15);hud()
+ openStage(recover?'resume':'enter')
+}
+function openStage(kind='enter'){
+ nextStage();hud();
+ scene(kind,()=>{resume();fx(290,.35,930,.12)})
 }
 function nextStage(){
  visited.push(realm);threats=[];terrainCD=7;p.chill=false;p.x=p.y=0;
@@ -554,7 +558,7 @@ function spawn(k,a=rand(0,TAU),r=null,elite=false){
 }
 function wave(dt){
  sec+=dt;total+=dt;spawnCD-=dt;if(!trial)return towerWave(dt);
- if(sec>=80&&!chief){chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));notify('首領現身　'+bossNames[stage%3]);fx(115,.65,35,.28)}
+ if(sec>=80&&!chief){chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));soundState();notify('首領現身　'+bossNames[stage%3]);fx(115,.65,35,.28)}
  if(spawnCD<=0&&mobs.length<165){
  let count=chief?2:2+Math.floor((sec+stage*19)/28);
  spawnCD=(chief?1.72:Math.max(.66,1.17-sec*.006-stage*.15))/(1+.09*hard);
@@ -699,7 +703,10 @@ function step(dt){
  if(chief&&chief.hp<=0){
  down++;if(!save.firstBoss){save.firstBoss=true;persist()}p.prize+=routes[realm][3];collectAll();heal(Math.ceil(p.max*.20));threats=[];chief=null;bolts=[];marks=[];shake=0;fx(370,.45,1220);
  recordGate();
- if(stage===2)finish(true);else if(stage>2){nextAct()}else deals();return}
+ if(stage===2){finish(true);scene('ending',()=>{mode='end';soundState()})}
+ else if(stage>2)nextAct();
+ else scene('clear',deals);
+ return}
  if(completeGate())return;
  gainLevel(dt)
 }

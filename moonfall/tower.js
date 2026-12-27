@@ -53,7 +53,7 @@ function nextAct(){
  stage++;round=0;enterGate()
 }
 function enterGate(){
- realm=gate().zone;nextStage();resume();hud();fx(290,.35,930,.14)
+ realm=gate().zone;openStage()
 }
 function saveGate(){
  if(trial)return;
@@ -123,7 +123,7 @@ function completeGate(){
  let done=g.kind==='survive'?sec>=g.goal:g.kind==='kills'?p.kills-task.startKills>=g.goal:task.kills>=g.goal;
  if(!done)return false;
  task.done=true;recordGate();collectAll();p.prize+=4;heal(Math.ceil(p.max*(stage===0?.08:.04)));round++;
- if(round===1)relicDraft();else enterGate();
+ if(round===1)scene('clear',relicDraft);else enterGate();
  return true
 }
 function spawnCaptain(k,a){
@@ -135,7 +135,7 @@ function towerWave(dt){
  eyeTick(dt);if(task.scars&&task.expire<=total)clearScar();if(stage%3===2)lateWave(dt);
  let g=gate(),act=stage%3;
  if(g.kind==='boss'&&sec>=g.goal&&!chief){
-  chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));notify('首領現身　'+g.name);fx(115,.65,35,.28)
+  chief=spawn(5,Math.PI*1.5,Math.min(H*.37,265));soundState();notify('首領現身　'+g.name);fx(115,.65,35,.28)
  }
  if(spawnCD<=0&&mobs.length<158){
   let count=chief?2:Math.min(7,2+act+Math.floor(sec/13)+Number(round===1));

@@ -108,63 +108,56 @@ def finish(name,offset=(0,0,0)):
  return ob
 
 def portrait(w,u,run,dash):
- # Deliberately low-poly faces with flat-painted eyes, swept bangs, ribbons and weighted hair tips.
- hair,light,dark,trim=[('e8ebfa','ffffff','9098bc','ff2640'),('086c7c','47ebdb','102940','23eddc'),('442464','b982ed','211436','df68ff')][w]
- skin='ffd2ae' if w!=1 else 'ffe0bf'
+ # Large lacquered anime eyes and silhouette-specific school club hairstyles.
+ hair,light,dark,iris=[('f1e7fc','ffffff','bba8cd','ff8e20'),('106177','52d9df','123151','0dede4'),('643c9e','c98ff5','352455','af54ff')][w]
  origin,orient=org.copy(),rot.copy()
- orb((0,.09,.13),(.595,.534,.606),hair,14)
- profile([(0,-.335,-.48,.06,.113),(0,-.246,-.34,.306,.292),(0,-.17,-.135,.478,.402),(0,-.123,.217,.512,.438),(0,-.108,.473,.431,.291),(0,-.06,.63,.24,.264)],skin,14)
+ frame(origin,orient@M.Diagonal(V((1.21,1.21,1.21))))
+ orb((0,.086,.102),(.604,.54,.625),hair,16)
+ profile([(0,-.339,-.476,.086,.108),(0,-.238,-.369,.32,.282),(0,-.17,-.135,.478,.402),(0,-.11,.217,.512,.438),(0,-.108,.473,.431,.291),(0,-.06,.63,.24,.264)],'!ffe0cd',16)
  for s in (-1,1):
-  def side(pts,c):poly([(s*x,y,z) for x,y,z in pts],c)
-  orb((s*.48,-.103,-.074),(.105,.114,.163),skin)
-  side([(.062,-.601,-.053),(.288,-.552,-.117),(.424,-.442,.052),(.269,-.567,.009)],'!351727')
-  side([(.101,-.606,-.07),(.281,-.567,-.142),(.365,-.51,-.034)],'!fff5ed')
-  orb((s*.223,-.588,-.075),(.076,.03,.078 if w==1 else .059),'!'+trim)
-  orb((s*.218,-.614,-.059),(.036,.012,.05),I)
-  orb((s*.239,-.63,-.044),.019,'!fffbe4')
-  hose([(s*.067,-.595,-.002),(s*.232,-.572,.083),(s*.384,-.473,.106)],[.016,.031,.009],dark,5)
-  rod((s*.525,-.15,-.103),(s*.55,-.176,-.352),.019,G)
-  orb((s*.55,-.18,-.34),.054,'!'+trim)
-  # Locks at cheek and behind ear
-  for i in range(4):
-   a=V((s*(.312+.04*i),-.295+.17*i,.39))
-   b=V((s*(.496+.03*i),-.293+.153*i,.024))
-   d=V((s*(.537+.057*i),-.241+.235*i,-(.514+.107*i if w else .378+.05*i)+.1*sin(i+u)))
-   hose([a,b,d],[.19,.112,.005],hair if i%2 else dark)
-   rod(b+V((0,-.109,0)),d,.031,light,.002)
+  x=s*.224
+  orb((x,-.537,-.099),(.151,.049,.153),'!fffaf3')
+  orb((x,-.578,-.089),(.108,.029,.152),'!251830')
+  orb((x,-.606,-.108),(.082,.019,.113),'!'+iris)
+  orb((x,-.621,-.068),(.051,.013,.087),'!281732')
+  orb((x-.036,-.641,-.039),.034,'!ffffff')
+  orb((x+.021,-.641,-.176),.015,'!ffffff')
+  hose([(s*.072,-.589,-.053),(x,-.601,.061),(s*.356,-.549,.04),(s*.433,-.492,.085)],[.012,.035,.038,.004],'!22162d')
+  orb((s*.318,-.489,-.22),(.074,.022,.03),'!ffaeaa')
+  for i in range(5):
+   a=(s*(.33+.04*i),-.28+.15*i,.42)
+   b=V((s*(.484+.027*i),-.27+.15*i,.09))
+   d=V((s*(.508+.044*i),-.27+.206*i,-.51-.045*i+.052*sin(i+u)))
+   if w==2:d.z-=.36
+   hose([a,b,d],[.18,.136,.004],hair if i<3 else dark)
+   rod(b+V((0,-.132,0)),d,.031,light,.001)
   for j in range(3):
    a=V((-.07*s,-.228+.082*j,.577))
    b=V((s*(.128+.13*j),-.490+.045*j,.36+.044*j))
-   tip=V((s*(.086+j*.187),-.598+.079*j,(.06 if w==1 else -.012)+j*.036+.032*sin(u+.9*j)))
-   if w==2 and s<0:tip.x+=.23;tip.z-=.154
-   hose([a,b,tip],[.165,.143,.002],hair if j!=2 else dark)
-   hose([a+V((0,-.163,0)),b+V((0,-.141,0)),tip],[.012,.03,.001],light,4)
-  for j in range(3):
-   hose([(0,0,.49),(s*(.31+.087*j),.07,.59-.138*j),(s*(.59+.049*j),.42,.65-.148*j),(s*(.712+j*.04),.727,.45-.143*j+.065*sin(u+j))],[.211,.169,.108,.004],hair if j%2==0 else light)
- rod((-.084,-.56,-.27),(.076,-.56,-.268),.012,'!933637')
- # Crowns and ponytails, bending with the running cycle.
- frame(origin)
+   tip=V((s*(.057+j*.19),-.609+.044*j,(-.06,.12,-.04)[j]+.028*sin(u+.9*j)))
+   if w==2:tip.z=.09+.028*sin(u+.9*j)
+   hose([a,b,tip],[.165,.143,.005],hair)
+   hose([a+V((0,-.163,0)),b+V((0,-.145,0)),tip],[.012,.032,.001],light,4)
+ rod((-.047,-.536,-.293),(.051,-.536,-.281),.014,'!a54459')
+ if w==1:
+  for j in range(2):
+   x=V((-.501+j*.12,-.489,.186+.17*j))
+   poly([x+V((sin(t*pi/5)*(.145 if t%2==0 else .058),0,cos(t*pi/5)*(.145 if t%2==0 else .058))) for t in range(10)],'!ffd65b')
+  return
  if w==2:
-  for i in range(-2,3):
-   hose([(.09,.01,.46),(.12+i*.149,0,.74),(.07+i*.234,.2,1.116-.105*abs(i))],[.087,.078,.002],G,5)
-  orb((.106,-.13,.683),.143,G);orb((.106,-.245,.694),.103,'!4dffe0')
- for j in range(8):
-  f=(j-3.5)/3.5;z=.48 if w!=2 else .12
-  d=-1.52-.26*run-.32*dash+.25*f
-  end=(d+.2*sin(u+j*.64),.314+.42*f,z-(1.14 if w!=2 else 1.65)+.39*f+.21*sin(u+j*.4)+.43*run+.43*dash)
-  hose([(-.22,.25,z),(-.58,.312+.118*f,z+(.307 if w!=2 else -.186)),(-1.07,.26+.32*f,z-.14+.21*f),(-1.32,.37+.24*f,z-.688+.35*f+.16*sin(u+f)+.358*run),end],[.108,.165,.143,.12,.005],light if j in (1,5,7) else hair if j%3 else dark,6)
- orb((-.417,.256,z+.148),(.146,.239,.23),G)
- # Small tilted porcelain festival mask.
- frame(origin+V((-.393,-.282,.375)),rz(-.46)@ry(-.61))
- profile([(0,-.217,-.441,.061,.08),(0,-.127,-.11,.315,.211),(0,-.066,.15,.384,.243),(0,0,.335,.207,.168)],W,10)
- for s in (-1,1):
-  hose([(s*.21,.014,.194),(s*.293,.05,.402),(s*.354,.092,.657)],[.167,.098,.003],W)
-  poly([(s*.15,-.141,.288),(s*.327,-.121,.254),(s*.343,-.052,.517)],'!e32142')
-  poly([(s*.033,-.353,-.082),(s*.204,-.312,-.11),(s*.311,-.253,.055)],'!1a0c1e')
-  hose([(s*.029,-.355,-.03),(s*.178,-.321,.05),(s*.337,-.234,.194)],[.019,.032,.006],'!e02034',5)
-  rod((s*.113,-.34,-.177),(s*.225,-.286,-.133),.026,R,.008)
- orb((0,-.332,-.298),.043,I)
- orb((0,-.332,.138),(.052,.031,.103),R)
+  pts=[(-.462+.15*cos(i*.55+1.32),-.513,.293+.15*sin(i*.55+1.32)) for i in range(9)]
+  hose(pts,[.004,.022,.033,.044,.049,.042,.03,.018,.002],'!ffdb65')
+ else:
+  for s in (-1,1):
+   hose([(-.18,.14,.692),(-.18+s*.238,.15,.78),(-.18+s*.324,.16,.886)],[.06,.143,.019],R)
+  orb((-.18,.1,.713),.108,D)
+ frame(origin)
+ for j in range(9):
+  f=(j-4)/4
+  b=.71 if w==0 else .14
+  flow=run*.35+dash*.56
+  tip=(-1.44+f*.23-flow*.5+.126*sin(u+j*.64),.42+.5*f,b-1.6+.21*sin(u+j*.4)+flow)
+  hose([(-.14,.36,b),(-.58,.44+.16*f,b+(.15 if not w else -.27)),(-.95,.58+.35*f,b-.37+.25*f),(-1.16,.47+.41*f,b-1+.35*flow+.21*sin(u+f)),tip],[.156,.223,.201,.147,.004],light if j in (1,7) else hair if j%3 else dark,7)
 
 def katana(a,b):
  v=V(b).normalized();o=V(a);n=V((0,1,0)).cross(v).normalized()
@@ -201,44 +194,40 @@ def hero(weapon,mode,t):
  height=1.435+(.105*abs(gait) if run else .036*wave)-.196*dash-.114*slash+.28*ult*sin(t*pi)
  base=V((0,0,height));yaw=.61+.23*run+.53*dash-.2*slash
  R0=rz(yaw);frame(base,R0)
- if weapon==2:
-  for j in range(9):
-   t0=j*tau/9
-   low=(1.03*cos(t0)+.084*sin(u),1.01*sin(t0)+.283,-.966+.168*cos(u+j))
-   hose([(.25*cos(t0),.26*sin(t0),.42),(.54*cos(t0),.48*sin(t0),-.26),low],[.18,.228,.088],A if j%2 else B)
-   rod(low,(low[0],low[1],low[2]+.086),.117,G)
+ A='191c40';B='36386a';C='eeedff'
+ # Pleated skirt. Cloth follows the stride, with two piped hems.
+ for j in range(18):
+  rows=[]
+  for z,r in [(.09,.357),(-.504,.64),(-.538,.65),(-.588,.664),(-.604,.67)]:
+   row=[]
+   for k in (0,.72,1):
+    a=tau*(j+k)/18;d=r*(.916 if k==1 else 1)
+    row.append((d*cos(a),d*.89*sin(a)-z*.22*run,z+.105*gait*cos(a)*z))
+   rows.append(row)
+  bands(rows,[B if j%2 else A,C,A,C],False)
  for s in (-1,1):
   a=gait*s if not dash else s*.95
   hip=V((s*.193,0,.03));foot=V((s*(.355+slash*.16),a*.689+s*.095+(dash*.35),-height+.119+.46*run*max(0,s*cos(u))+.21*dash+.26*ult*sin(t*pi)))
   knee=hip.lerp(foot,.54)+V((s*.069,-.183-.163*abs(a),.045))
-  hose([hip,knee,foot],[.24,.194,.11],A,8);orb(knee,(.192,.191,.164),B)
-  rod(knee,foot,.162,I,.111)
-  for j in range(3):rod(knee.lerp(foot,.18+.21*j),knee.lerp(foot,.3+.21*j),.161-j*.012,G if j==0 else C,.15-j*.012)
-  orb(foot+V((0,-.076,0)),(.149,.244,.124),I)
-  orb(foot+V((0,-.161,.04)),(.144,.165,.099),B)
-  # split armoured hakama
-  low=V((s*.374,.194+a*.239,-.527+.127*abs(a)))
-  profile([(*low,.34,.525),(s*.302,.104,-.282,.286,.442),(s*.154,0,.073,.261,.275)],[A,I],9)
-  for j in range(3):
-   off=V((s*(.29+j*.065),a*.049*j,.013-.145*j))
-   profile([(*off,.254,.344),(*(off+V((-.04*s,0,.16))),.227,.296)],[B,A,B][j],8)
-   rod(off+V((-.134,-.295,0)),off+V((.129,-.295,0)),.019,G if j==2 else C)
+  hose([hip,knee,foot],[.149,.114,.088],'242142',8)
+  rod(knee,foot,.12,'252446',.084)
+  rod(knee,knee.lerp(foot,.069),.127,W,.12)
+  orb(foot+V((0,-.081,0)),(.136,.225,.121),'431f32')
+  rod(foot+V((-.104,-.185,.046)),foot+V((.097,-.185,.046)),.028,'976053')
  lean=-.19*run-.52*dash-.21*slash
  yaw2=yaw+(.12*sin(u) if run else 0)+(.32-1.08*swing if attack else 0)
  O=rz(yaw2)@rx(-lean)
  frame(base,O)
- profile([(0,0,-.11,.332,.27),(0,0,.116,.346,.258),(0,0,.62,.56,.303),(0,0,.83,.432,.32)],I,12)
- for j in range(4):
-  z=.13+j*.121;profile([(0,-.032,z,.402+j*.036,.279+j*.017),(0,-.032,z+.114,.385+j*.035,.269+j*.01)],A if j%2 else B,10)
+ profile([(0,0,-.04,.38,.32),(0,0,.13,.342,.274),(0,0,.58,.458,.304),(0,0,.743,.422,.283)],A,12)
+ poly([(-.312,-.32,.759),(.312,-.32,.759),(0,-.364,.326)],'!f2ebff')
  for s in (-1,1):
-  rod((s*.412,-.244,.695),(s*.046,-.37,.136),.062,I)
-  rod((s*.4,-.285,.695),(s*.036,-.411,.136),.023,G)
- profile([(0,0,-.065,.436,.33),(0,0,.126,.405,.326)],D,12)
- rod((0,-.351,.024),(0,-.45,.024),.148,G,.12,6);orb((0,-.45,.024),.074,R)
- for s in (-1,1):
-  hose([(0,-.31,.026),(s*.121,-.372,-.253),(s*.174,-.372+a*.122,-.489)],[(.08,.04),(.092,.04),(.04,.023)],R)
- neck=loc((0,0,.794))
- for i in range(3):orb((0,-.033,.704+i*.085),(.48+i*.043,.394+i*.034,.134),[D,R,'fb1a33'][i])
+  rod((s*.421,-.26,.715),(s*.028,-.391,.321),.104,B)
+  for j in range(2):
+   rod((s*(.415-.074*j),-.361,.708),(s*(.046-.064*j),-.493,.323),.017,'!ffffff')
+  hose([(0,-.475,.34),(s*.162,-.491,.404),(s*.26,-.471,.427)],[.054,.129,.087],R)
+  hose([(0,-.46,.335),(s*.1,-.482,.143),(s*.18,-.455,.026)],[.045,.079,.047],R)
+ orb((0,-.53,.348),.081,'!'+R)
+ neck=loc((0,0,.808))
  # world-space weapon poses
  near=V((-.408,-.51,1.38));far=V((.598,-.042,1.39))
  v=V((1,-.225,.25+.14*sin(u)))
@@ -263,23 +252,13 @@ def hero(weapon,mode,t):
  for i,s in enumerate((-1,1)):
   frame(base,O)
   shoulder=loc((s*.491,0,.581))
-  for j in range(3):
-   profile([(s*(.544+.037*j),0,.498-.103*j,.261,.348),(s*(.493+.033*j),0,.647-.105*j,.244,.321)],[B,A,B][j],8)
-   rod((s*(.327+.037*j),-.281,.529-.105*j),(s*(.713+.047*j),-.255,.51-.105*j),.027,G if j==0 else C)
-  if weapon==1:
-   for j in range(6):
-    hose([(s*.31,.11,.73),(s*.604,-.27+.101*j,.602),(s*(.801+.051*j),-.37+.159*j,.294-.087*j+.05*wave)],[.133,.118,.008],W if j%2 else 'b8e7d8')
-  if weapon==2:
-   hose([(s*.42,.01,.62),(s*.69,.04,.293),(s*.849,.087,-.412+.13*wave)],[.233,.312,.27],B)
+  orb((s*.455,0,.566),(.162,.221,.199),B)
   frame()
   hand=[near,far][i];elbow=shoulder.lerp(hand,.52)+V((s*.17,-.135,-.19-.11*sin(u)*run*s))
-  rod(shoulder,elbow,.19,I,.175);rod(elbow,hand,.174,A,.126)
-  rod(elbow.lerp(hand,.175),elbow.lerp(hand,.75),.18,B,.14)
-  rod(elbow.lerp(hand,.769),elbow.lerp(hand,.927),.145,G,.132)
-  orb(hand,(.144,.136,.146),I)
-  rod(hand+V((0,-.084,-.041)),hand+V((0,-.104,.057)),.101,B)
+  hose([shoulder,elbow,elbow.lerp(hand,.66),elbow.lerp(hand,.84),hand],[.173,.159,.146,.119,.082],[A,B,W,A],9)
+  orb(hand,(.111,.108,.103),'!ffe1cd')
  # wind trailing ribbons
- for i in range(2):
+ for i in range(2 if weapon==0 else 0):
   rows=[];phase=tau*t+i*.72
   for j in range(21):
    f=j/20;x=-f*(2.18+.462*run+.4*dash-.365*i)
@@ -290,7 +269,7 @@ def hero(weapon,mode,t):
    rows.append([o-w*n,o+V((0,-.083,0)),o+w*n])
   bands(rows,[R,D] if i==0 else D,False)
   ribbon([r[2] for r in rows],[.018]*len(rows),'!'+C)
- frame(neck+V((.046+.112*run+.28*dash,-.08,.496-.061*run-.278*dash)),rz(.46+.35*run+.47*dash-.12*slash)@rx(-.105+.163*run+.248*dash)@ry(.068*sin(u)+.059*slash))
+ frame(neck+V((.046+.112*run+.28*dash,-.08,.599-.061*run-.278*dash)),rz(.31+.30*run+.39*dash-.12*slash)@rx(-.25+.095*run+.188*dash)@ry(.068*sin(u)+.059*slash))
  portrait(weapon,u,run,dash)
  frame()
  if weapon==0:katana(near,v)
@@ -314,5 +293,5 @@ def mainpose(r,t):
  mode=['idle','run','strike','dash','ult'][r//3 if r<9 else 3 if r<12 else 4]
  weapon=r%3
  hero(weapon,mode,t)
- return mode+str(weapon),1.829
+ return mode+str(weapon),1.89
 if job=='avatars':grid(6.14,12,15,184,mainpose)
